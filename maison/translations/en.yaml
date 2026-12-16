@@ -1,0 +1,14 @@
+configuration:
+  kiosk_port:
+    name: Kiosk port
+    description: >-
+      Enables the read-only full-screen display for a PC or a TV.
+      Set 8099, then pick the host port in the Network section.
+      Leave empty to disable it.
+  exclude_entities:
+    name: Entities to hide
+    description: >-
+      Entities never shown nor controlled, one per line.
+      The * wildcard is accepted, e.g. switch.robotord_* or button.oven_*.
+network:
+  8099/tcp: Full-screen PC/TV display, read-only

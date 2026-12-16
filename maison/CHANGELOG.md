@@ -1,0 +1,22 @@
+# Changelog
+
+## 1.2.0
+
+- Accueil regroupé par catégorie d'équipement (chauffage, ménage, lumières, TV, cuisine…), avec un raccourci vers chaque onglet.
+- Onglets dans l'ordre : Accueil, Chauffage, Robot (nom du robot), Lumière, Cuisine, Pièces.
+- Robot : carte en direct, nettoyage pièce par pièce (`vacuum.clean_area` sur les zones associées dans HA), mode aspirateur / serpillière, puissance d'aspiration, réglages, usure des consommables et historique.
+- Lumière : « Tout allumer / Tout éteindre » et réglages complets de chaque lampe sur la page.
+- Cuisine : état du four et programme, programmation (début, fin, durée, départ différé), minuteur de cuisine local, catalogue des programmes, repères de cuisson.
+
+## 1.1.0
+
+- Maison devient une télécommande : via la barre latérale, tout est pilotable sur tous les écrans (PC à la souris compris).
+- Appareils découverts automatiquement dans Home Assistant, regroupés par zone (ou par groupe logique si les zones ne sont pas lisibles).
+- Lumières (luminosité, blanc, couleur), interrupteurs, chauffage, télévisions (volume, source, lecture), aspirateur, volets, ventilateurs, scènes, scripts, boutons, listes de choix et réglages numériques.
+- Liste blanche de domaines et de services côté serveur ; confirmation obligatoire pour les scripts et les boutons.
+- Retour immédiat : changement optimiste, attente de l'état réel, message d'erreur clair.
+- Nouvelle option `exclude_entities`.
+
+## 1.0.0
+
+- Premier add-on local : ingress avec commandes, kiosque facultatif en lecture seule, connexion par le Supervisor.

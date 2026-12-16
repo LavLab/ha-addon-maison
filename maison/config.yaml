@@ -1,0 +1,26 @@
+name: Maison
+version: "1.2.0"
+slug: maison
+description: Télécommande de la maison, tactile et plein écran, sur les données de Home Assistant.
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: application
+boot: auto
+ingress: true
+ingress_port: 8098
+panel_icon: mdi:home
+panel_title: Maison
+homeassistant_api: true
+watchdog: tcp://[HOST]:[PORT:8098]
+ports:
+  8099/tcp: null
+ports_description:
+  8099/tcp: Affichage plein écran PC/TV, lecture seule (facultatif)
+options:
+  exclude_entities: []
+schema:
+  kiosk_port: port?
+  exclude_entities:
+    - str

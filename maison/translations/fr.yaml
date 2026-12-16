@@ -1,0 +1,14 @@
+configuration:
+  kiosk_port:
+    name: Port du kiosque
+    description: >-
+      Active l'affichage plein écran en lecture seule pour un PC ou une télévision.
+      Mettre 8099, puis choisir le port de l'hôte dans la section Réseau.
+      Laisser vide pour le désactiver.
+  exclude_entities:
+    name: Entités à masquer
+    description: >-
+      Entités à ne jamais afficher ni piloter, une par ligne.
+      Le joker * est accepté, par exemple switch.robotord_* ou button.oven_*.
+network:
+  8099/tcp: Affichage plein écran PC/TV, lecture seule

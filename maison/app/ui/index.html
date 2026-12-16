@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0f12">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Maison</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <span class="brand-mark" id="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1 id="greeting">Maison</h1>
+          <p class="sub" id="summary">—</p>
+        </div>
+      </div>
+      <nav id="views" class="views" aria-label="Vues"></nav>
+      <div class="clock-block">
+        <p class="clock" id="clock">—</p>
+        <p class="date" id="date">—</p>
+        <p class="status" id="status-pill">—</p>
+      </div>
+    </header>
+    <p class="banner" id="banner" hidden></p>
+    <section class="waiting" id="waiting" hidden>
+      <h2 id="waiting-title">Connexion</h2>
+      <p id="waiting-text">Lecture des états…</p>
+    </section>
+    <main id="board"></main>
+    <p class="toast" id="toast" role="status" aria-live="polite"></p>
+    <dialog class="sheet" id="sheet" aria-label="Réglages"></dialog>
+  </div>
+  <script src="app.js" type="module"></script>
+</body>
+</html>

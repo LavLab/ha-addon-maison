@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" width="640" height="440" font-family="system-ui, sans-serif">
+  <rect width="640" height="440" fill="#14161b"/>
+  <g stroke="#e8e6e1" stroke-width="5" stroke-linejoin="round">
+    <path d="M40 40 H360 V250 H40 Z" fill="#2f4f6b"/>
+    <path d="M360 40 H600 V200 H360 Z" fill="#6b4f2f"/>
+    <path d="M360 200 H600 V400 H360 Z" fill="#4b3f6b"/>
+    <path d="M40 250 H360 V400 H40 Z" fill="#2f6b55"/>
+  </g>
+  <g stroke="#14161b" stroke-width="9">
+    <path d="M250 250 H300"/>
+    <path d="M360 120 V170"/>
+    <path d="M360 280 V330"/>
+  </g>
+  <g fill="#fff" font-size="22" font-weight="600" text-anchor="middle">
+    <text x="200" y="150">Salon</text>
+    <text x="480" y="125">Cuisine</text>
+    <text x="480" y="305">Chambre</text>
+    <text x="200" y="330">Escalier</text>
+  </g>
+  <path d="M90 90 C160 110 140 180 220 190 S310 120 330 210" fill="none" stroke="#7ad7a0" stroke-width="3" stroke-dasharray="6 6" opacity="0.8"/>
+  <circle cx="330" cy="210" r="11" fill="#fff" stroke="#7ad7a0" stroke-width="4"/>
+  <rect x="64" y="70" width="26" height="18" rx="4" fill="#ffb35c"/>
+  <text x="620" y="428" fill="#8d8f96" font-size="14" text-anchor="end">Carte d'exemple</text>
+</svg>
