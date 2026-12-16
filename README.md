@@ -10,3 +10,7 @@ Add-on **Maison** : télécommande tactile et plein écran de la maison, servie 
 4. Activer « Afficher dans la barre latérale ».
 
 Documentation et options : voir [maison/DOCS.md](maison/DOCS.md).
+
+## Mises à jour
+
+Une nouvelle version est publiée en incrémentant `version` dans `maison/config.yaml`, en ajoutant une entrée dans le CHANGELOG, puis en fusionnant sur `main`. Home Assistant installe ensuite la mise à jour automatiquement (si les mises à jour auto sont activées).
