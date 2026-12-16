@@ -1,5 +1,5 @@
 export function haOrigin() {
-  const raw = process.env.HA_URL?.trim() || "https://ha.lav-lab.fr";
+  const raw = process.env.HA_URL?.trim() || "https://homeassistant.local:8123";
   let url;
   try {
     url = new URL(raw);
