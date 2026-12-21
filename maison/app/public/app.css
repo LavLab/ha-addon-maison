@@ -33,6 +33,8 @@
   --red: #ff6b6b;
   --radius: 22px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --page-max: 1880px;
+  --page-gutter: clamp(14px, 2vw, 32px);
   color-scheme: dark;
   font-family: Outfit, "Segoe UI", system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
@@ -55,13 +57,13 @@ button:disabled { cursor: default; }
 p { margin: 0; }
 
 .app {
-  max-width: 1880px;
+  max-width: var(--page-max);
   margin: 0 auto;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 22px clamp(14px, 2vw, 32px) 32px;
+  padding: 22px var(--page-gutter) 32px;
 }
 
 /* ---------- en-tête ---------- */
@@ -572,7 +574,8 @@ button.tile:hover, .tile.is-pressable:hover { background: var(--card-2); }
 /* ---------- feuille de réglages ---------- */
 
 .sheet {
-  width: min(840px, calc(100vw - 32px));
+  /* Même largeur que la zone de contenu (.app), moins les gouttières. */
+  width: min(calc(var(--page-max) - 2 * var(--page-gutter)), calc(100vw - 2 * var(--page-gutter)));
   max-width: none;
   max-height: 92dvh;
   padding: 0;

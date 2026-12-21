@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.6
+
+- Modal de configuration : largeur de la zone de contenu, moins les marges de la page.
+
 ## 1.2.5
 
 - Modal de configuration (feuille de réglages) plus large et un peu plus aérée.

@@ -1,5 +1,5 @@
 name: Maison
-version: "1.2.5"
+version: "1.2.6"
 slug: maison
 description: Télécommande de la maison, tactile et plein écran, sur les données de Home Assistant.
 arch:
