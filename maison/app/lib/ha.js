@@ -411,7 +411,8 @@ export class HaClient {
     for (const [part, type] of [
       ["areas", "config/area_registry/list"],
       ["devices", "config/device_registry/list"],
-      ["entities", "config/entity_registry/list_for_display"],
+      // list (pas list_for_display) : inclut les entités « config » (intensité serpillière Roborock, etc.)
+      ["entities", "config/entity_registry/list"],
     ]) {
       const id = this.msgId++;
       this.registryPending.set(id, part);

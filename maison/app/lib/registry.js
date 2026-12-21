@@ -3,7 +3,7 @@ import { cleanText } from "./text.js";
 /**
  * Registres de Home Assistant réduits à ce qui sert au regroupement :
  * nom des zones, zone et nom des appareils, catégorie et masquage des entités.
- * Accepte config/entity_registry/list_for_display (format compact) ou config/entity_registry/list.
+ * Accepte config/entity_registry/list (complet, y compris entités config) ou list_for_display.
  */
 export function normalizeRegistry({ areas, devices, entities } = {}) {
   const areaNames = new Map();

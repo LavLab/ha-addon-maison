@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+
+- Popup robot : paramètres serpillière (intensité, route, débit…) correctement rattachés via le registre HA complet, et affichés dans la personnalisation.
+
 ## 1.3.0
 
 - Popup TV : bouton Allumer / Éteindre toujours proposé (beaucoup de TV n’annonçaient pas cette commande).
