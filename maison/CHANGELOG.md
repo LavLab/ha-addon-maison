@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.5
+
+- Modal de configuration (feuille de réglages) plus large et un peu plus aérée.
+
 ## 1.2.4
 
 - Accueil : sous « Bonjour », phrase simple (ex. « Confort de nuit ») à la place de « Plage Lune · 19,1°… ».

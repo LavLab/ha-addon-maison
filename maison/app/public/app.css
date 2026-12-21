@@ -572,7 +572,7 @@ button.tile:hover, .tile.is-pressable:hover { background: var(--card-2); }
 /* ---------- feuille de réglages ---------- */
 
 .sheet {
-  width: min(580px, calc(100vw - 32px));
+  width: min(840px, calc(100vw - 32px));
   max-width: none;
   max-height: 92dvh;
   padding: 0;
@@ -589,7 +589,7 @@ button.tile:hover, .tile.is-pressable:hover { background: var(--card-2); }
   max-height: 92dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 20px;
+  padding: 24px 28px;
   border: 1px solid var(--line);
   border-radius: 28px;
   background: linear-gradient(160deg, var(--card-2), var(--card));
