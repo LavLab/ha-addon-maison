@@ -11,10 +11,15 @@ const Q10_FAN = new Set(["off", "quiet", "balanced", "turbo", "max", "max_plus"]
 /** Prefixe des selects virtuels Maison → vacuum.send_command. */
 export const Q10_SELECT_RE = /^select\.maison_q10_(water|cycles|route)_(.+)$/;
 
+/**
+ * Codes DP Q10 (B01_Q10_DP). Home Assistant vacuum.send_command n'accepte en
+ * pratique que des params objet : un entier est avalé sans effet. On passe donc
+ * toujours par dpCommon ({ "<code>": valeur }), comme set_clean_line / switches.
+ */
 const SPECS = [
   {
     kind: "water",
-    command: "WATER_LEVEL",
+    dp: 124, // WATER_LEVEL
     name: "Débit d'eau",
     defaultValue: "medium",
     options: [
@@ -27,7 +32,7 @@ const SPECS = [
   },
   {
     kind: "cycles",
-    command: "CLEAN_COUNT",
+    dp: 136, // CLEAN_COUNT
     name: "Cycles",
     defaultValue: "once",
     options: [
@@ -39,7 +44,7 @@ const SPECS = [
   },
   {
     kind: "route",
-    command: "CLEAN_LINE",
+    dp: 78, // CLEAN_LINE
     name: "Parcours de nettoyage",
     defaultValue: "daily",
     options: [
@@ -103,7 +108,7 @@ export function buildQ10MopBridge(vacuumEntity, prefs = new Map()) {
       confirm: false,
       options,
       readOnly: false,
-      q10: { vacuumEntityId: vacuumId, command: spec.command, kind: spec.kind },
+      q10: { vacuumEntityId: vacuumId, dp: spec.dp, kind: spec.kind },
     });
     states.set(entityId, {
       entity_id: entityId,
@@ -113,7 +118,7 @@ export function buildQ10MopBridge(vacuumEntity, prefs = new Map()) {
         options: spec.options.map((o) => o.value),
         maison_q10: true,
         maison_q10_vacuum: vacuumId,
-        maison_q10_command: spec.command,
+        maison_q10_dp: spec.dp,
       },
     });
     mop.push(entityId);
@@ -142,8 +147,8 @@ export function resolveQ10SelectOption(entityId, option, ctx) {
     entity_id: vacuumEntityId,
     data: {
       entity_id: vacuumEntityId,
-      command: spec.command,
-      params: hit.code,
+      command: "COMMON",
+      params: { [String(spec.dp)]: hit.code },
     },
     q10Select: { entity_id: entityId, option: hit.value },
   };

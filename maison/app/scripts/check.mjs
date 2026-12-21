@@ -307,10 +307,23 @@ async function checkQ10MopBridge() {
   if (cmd.domain !== "vacuum" || cmd.service !== "send_command") {
     throw new Error(`Q10: send_command attendu, reçu ${cmd.domain}.${cmd.service}`);
   }
-  if (cmd.data?.command !== "WATER_LEVEL" || cmd.data?.params !== 3) {
+  // HA avale les params entiers : il faut dpCommon { "124": 3 }.
+  if (cmd.data?.command !== "COMMON" || cmd.data?.params?.["124"] !== 3) {
     throw new Error(`Q10 payload incorrect: ${JSON.stringify(cmd.data)}`);
   }
   if (cmd.q10Select?.option !== "high") throw new Error("Q10: q10Select.option manquant");
+
+  const routeCmd = resolveCommand(
+    { entity_id: expected[2], service: "select_option", data: { option: "fine" } },
+    {
+      get: (id) => states.get(id) || discovery.q10States.get(id) || null,
+      allowed: discovery.allowed,
+      areasOf: () => [],
+    },
+  );
+  if (routeCmd.data?.command !== "COMMON" || routeCmd.data?.params?.["78"] !== 2) {
+    throw new Error(`Q10 parcours incorrect: ${JSON.stringify(routeCmd.data)}`);
+  }
 
   // Robot V1 (pas de signature Q10) sans selects → pas de pont.
   const v1 = discover(

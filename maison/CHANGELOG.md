@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.9
+
+- Robot Q10 : débit d’eau / cycles / parcours vraiment appliqués (params via `dpCommon` — les entiers seuls étaient ignorés par HA).
+
 ## 1.3.8
 
 - Robot Q10 : débit d’eau, cycles et parcours même si Home Assistant ne crée pas les selects (commande directe via le protocole Q10).
