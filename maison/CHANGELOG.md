@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+
+- Popup TV : bouton Allumer / Éteindre toujours proposé (beaucoup de TV n’annonçaient pas cette commande).
+
 ## 1.2.9
 
 - Popup robot : paramètres serpillière (débit d’eau, intensité, etc.) inclus dans la personnalisation, pas seulement le mode.

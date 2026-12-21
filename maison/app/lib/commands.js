@@ -75,6 +75,8 @@ export function supports(entity, domain, service) {
   const need = NEEDS[domain]?.[service];
   const features = entity?.attributes?.supported_features;
   if (!need || typeof features !== "number") return true;
+  // Beaucoup de TV (Samsung, etc.) allument / éteignent sans annoncer le bit corresponding.
+  if (domain === "media_player" && (service === "turn_on" || service === "turn_off")) return true;
   return (features & need) !== 0;
 }
 

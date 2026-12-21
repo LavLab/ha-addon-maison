@@ -1252,7 +1252,7 @@ function primaryControls(ctrl, { quick = false } = {}) {
   const out = [];
   const d = ctrl.domain;
   const send = (service, data, opts) => command(ctrlOf(id), service, data, opts);
-  if (TOGGLES.has(d) || (d === "media_player" && ctrl.can?.on && ctrl.can?.off)) out.push(powerControl(id));
+  if (TOGGLES.has(d) || d === "media_player") out.push(powerControl(id));
   if (d === "light") {
     // Personnalisation (popup + onglet) : luminosité, blanc, couleur.
     if (ctrl.dimmable) {

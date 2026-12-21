@@ -166,8 +166,9 @@ export function controlOf(entity, name, setting = false) {
     c.title = cleanText(a.media_title, 120);
     c.artist = cleanText(a.media_artist, 120);
     c.can = {
-      on: can("turn_on"),
-      off: can("turn_off"),
+      // Toujours proposer allumer / éteindre : les TV omettent souvent ces bits.
+      on: true,
+      off: true,
       volume: can("volume_set") && c.volume != null,
       step: can("volume_up"),
       mute: can("volume_mute"),
