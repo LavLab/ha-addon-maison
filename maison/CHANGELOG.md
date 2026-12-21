@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.17
+
+- Onglet robot : grille 2 colonnes corrigée (mise en page cassée par le précédent layout).
+
 ## 1.3.16
 
 - Onglet robot : colonnes gauche/droite indépendantes — Nettoyage colle sous le principal, plus de trou dû à Réglages.
