@@ -43,13 +43,22 @@ Nettoyage pièce par pièce : HA 2026.3 ou plus récent, avec un robot qui le pr
 
 ## Installation
 
-1. Copier le dossier `maison` dans `/addons/maison` sur la machine HA OS. Par exemple avec l'add-on Samba share ou Advanced SSH & Web Terminal :
-   `tar -xzf maison.tar.gz -C /addons`
-2. Paramètres → Modules complémentaires → Boutique des modules complémentaires → menu ⋮ → Rechercher des mises à jour (recharger la boutique).
-3. Section « Modules complémentaires locaux » : ouvrir Maison, puis Installer (ou Mettre à jour). L'image est construite sur la machine, ce qui prend une à deux minutes.
-4. Démarrer. Activer « Afficher dans la barre latérale » pour avoir l'entrée Maison.
+Maison est une **app** (ex-add-on). Ne pas l’ajouter via **Marketplace** (intégrations / cartes) : le message « holds apps, the Marketplace does not install apps » est normal.
 
-Variante par dépôt : la racine du dépôt contient `repository.yaml` et l'add-on est dans `ha-addon/maison/`, ce qui est la structure lue par le Supervisor. Boutique → ⋮ → Dépôts → ajouter l'URL du dépôt. Le Supervisor clone le dépôt sans identifiant : il doit donc être accessible publiquement (ou recopié vers un dépôt public), ce qui n'est pas le cas aujourd'hui.
+### Par dépôt (recommandé)
+
+1. Paramètres → **Apps → Installer une app** (anciennement Modules complémentaires → Boutique).
+2. Menu ⋮ → **Dépôts** → Ajouter → `https://github.com/LavLab/ha-addon-maison`.
+3. Ouvrir **Maison** dans la boutique, Installer, Démarrer.
+4. Activer « Afficher dans la barre latérale ».
+
+Le Supervisor clone le dépôt sans identifiant : il doit être public. La racine contient `repository.yaml` ; l’app est dans `maison/`.
+
+### Copie locale (développement)
+
+1. Copier le dossier `maison` dans `/addons/maison` sur la machine HA OS (Samba share ou SSH).
+2. Boutique → ⋮ → Rechercher des mises à jour.
+3. Section « Apps locales » : Installer (ou Mettre à jour). L’image se construit sur la machine.
 
 ## Accès
 
