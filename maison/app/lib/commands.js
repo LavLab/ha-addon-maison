@@ -209,8 +209,12 @@ function buildData(domain, service, raw, entity, areas) {
     return ok();
   }
   if (service === "select_option") {
-    const option = oneOf(raw.option, attrs.options);
-    return option ? ok({ option }) : deny("Choix inconnu.");
+    const option = typeof raw.option === "string" ? raw.option.trim() : "";
+    if (!option || option.length > 80) return deny("Choix inconnu.");
+    const list = Array.isArray(attrs.options) ? attrs.options : [];
+    // Si la liste d'options a disparu d'un event HA incomplet, on laisse passer la valeur.
+    if (list.length && !list.includes(option)) return deny("Choix inconnu.");
+    return ok({ option });
   }
   if (service === "set_value") {
     const limits = numberLimits(attrs);

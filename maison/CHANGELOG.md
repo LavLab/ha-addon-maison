@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.4
+
+- Robot : les réglages (débit d’eau, mode…) se commandent à nouveau correctement, et l’écran suit les changements faits dans l’app Roborock (poll HA toutes les 5 s + conservation des listes d’options).
+
 ## 1.3.3
 
 - Robot : débit d’eau serpillière aligné sur l’app Roborock (libellés Faible / Moyen / Élevé, valeur courante affichée, ordre mode → aspiration → eau).

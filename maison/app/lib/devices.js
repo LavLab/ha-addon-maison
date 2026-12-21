@@ -204,6 +204,10 @@ export function controlOf(entity, name, setting = false) {
     c.action = typeof a.hvac_action === "string" ? labels.hvacAction(a.hvac_action) : null;
   } else if (domain === "select" || domain === "input_select") {
     c.options = optionList(a.options);
+    // Garder pilotable même si options absentes momentanément (event HA incomplet).
+    if (!c.options.length && state && state !== "unknown" && state !== "unavailable") {
+      c.options = [{ value: state, label: labels.option(state) }];
+    }
     c.readOnly = c.options.length === 0;
   } else if (domain === "number" || domain === "input_number") {
     const limits = numberLimits(a);

@@ -79,6 +79,22 @@ export function slimState(entity) {
   };
 }
 
+/** Les events state_changed omettent parfois options / listes : on conserve la dernière version connue. */
+export function mergeSlimState(prev, next) {
+  if (!next) return next;
+  if (!prev?.attributes) return next;
+  const attrs = { ...next.attributes };
+  for (const key of LIST_ATTRS) {
+    if ((!Array.isArray(attrs[key]) || attrs[key].length === 0) && Array.isArray(prev.attributes[key]) && prev.attributes[key].length) {
+      attrs[key] = prev.attributes[key];
+    }
+  }
+  for (const key of ["min", "max", "step", "min_temp", "max_temp", "target_temp_step", "min_color_temp_kelvin", "max_color_temp_kelvin"]) {
+    if (attrs[key] == null && prev.attributes[key] != null) attrs[key] = prev.attributes[key];
+  }
+  return { ...next, attributes: attrs };
+}
+
 export function slimConfig(raw) {
   if (!raw || typeof raw !== "object") return null;
   return {
@@ -224,11 +240,12 @@ export class HaClient {
         this.fail(err);
         if (!this.fatal) this.connect();
       });
+    // Poll même avec le websocket : les changements faits dans l'app Roborock
+    // (ou ailleurs) ne remontent pas toujours via state_changed sous Supervisor.
     this.pollTimer = setInterval(() => {
       if (this.stopped || this.fatal) return;
-      if (this.ws && this.ws.readyState === WebSocket.OPEN) return;
       this.refresh().catch((err) => this.fail(err));
-    }, 20_000);
+    }, 5_000);
     this.historyTimer = setInterval(() => {
       if (this.stopped || this.fatal) return;
       this.history().catch(() => {});
@@ -265,7 +282,8 @@ export class HaClient {
       const next = new Map();
       for (const entity of rawStates) {
         const slim = slimState(entity);
-        if (slim) next.set(slim.entity_id, slim);
+        if (!slim) continue;
+        next.set(slim.entity_id, mergeSlimState(this.states.get(slim.entity_id), slim));
       }
       this.states = next;
       this.gotStates = true;
@@ -379,7 +397,7 @@ export class HaClient {
         }
         const slim = slimState(next);
         if (!slim) return;
-        this.states.set(slim.entity_id, slim);
+        this.states.set(slim.entity_id, mergeSlimState(this.states.get(slim.entity_id), slim));
         this.gotStates = true;
         this.onStates(this.states, this.config);
       }

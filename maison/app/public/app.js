@@ -328,7 +328,7 @@ function toast(text, tone = "") {
 
 function matches(ctrl, patch) {
   for (const [key, want] of Object.entries(patch)) {
-    if (key === "label") continue;
+    if (key === "label" || key === "options") continue;
     const have = ctrl[key];
     if (typeof want === "number") {
       const tolerance = key === "brightness" || key === "volume" || key === "position" || key === "percentage" ? 2 : key === "kelvin" ? 60 : 0.01;

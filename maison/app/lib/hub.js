@@ -288,7 +288,11 @@ function createHub() {
       }
       ensure();
       await client.callService(resolved.domain, resolved.service, resolved.data);
+      // Relire tout de suite : Roborock met parfois à jour l'état avec un léger délai.
       await client.refresh().catch(() => {});
+      await new Promise((r) => setTimeout(r, 400));
+      await client.refresh().catch(() => {});
+      changed();
       return { ok: true, demo: false, view: compute().view };
     },
   };
