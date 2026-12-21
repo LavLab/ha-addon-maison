@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.15
+
+- Onglet robot : plus de trou sous le bloc principal (la grille n’étire plus les blocs à la hauteur du voisin).
+
 ## 1.3.14
 
 - Onglet robot : Nettoyage sous le bloc principal à gauche ; carte à droite.
