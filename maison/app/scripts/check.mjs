@@ -209,7 +209,37 @@ async function checkVacuumAccessories() {
   if (cmd.error) throw new Error(`commande débit d'eau refusée: ${cmd.error}`);
   if (cmd.data?.option !== "high") throw new Error("option high non transmise");
 
-  console.log("[check] accessoires Roborock OK (rattachement + labels + commande)");
+  // Volume sonore ne doit PAS apparaître dans la personnalisation serpillière.
+  states.set("number.robotord_volume", {
+    entity_id: "number.robotord_volume",
+    state: "32",
+    attributes: { friendly_name: "Volume", min: 0, max: 100, step: 1, unit_of_measurement: "%" },
+  });
+  // Options FR (comme HA traduit parfois les états).
+  states.set("select.orphelin_intensite", {
+    entity_id: "select.orphelin_intensite",
+    state: "Moyen",
+    attributes: { friendly_name: "Réglage", options: ["Faible", "Moyen", "Élevé"] },
+  });
+  const discovery2 = discover(states, {
+    registry: {
+      areaNames: new Map(),
+      deviceInfo: new Map([["dev1", { area: null, name: "Robotord" }]]),
+      entityInfo: new Map([
+        ["vacuum.robotord", { device: "dev1", area: null, category: null, hidden: false, disabled: false, name: "Robotord" }],
+        ["number.robotord_volume", { device: "dev1", area: null, category: "config", hidden: false, disabled: false, name: "Volume" }],
+        ["select.robotord_mop_intensity_off", { device: "dev1", area: null, category: "config", hidden: false, disabled: true, name: "Mop intensity" }],
+      ]),
+    },
+  });
+  const vac2 = discovery2.devices.find((d) => d.primary?.domain === "vacuum");
+  if (vac2.roles.mop.includes("number.robotord_volume")) throw new Error("volume sonore à tort dans mop");
+  if (!vac2.roles.mop.includes("select.orphelin_intensite")) throw new Error("options FR non détectées");
+  if (!vac2.roles.mopMissing?.some((m) => m.entity_id.endsWith("mop_intensity_off"))) {
+    throw new Error("entité désactivée non signalée");
+  }
+
+  console.log("[check] accessoires Roborock OK (rattachement + labels + commande + volume exclu)");
 }
 
 try {

@@ -130,6 +130,17 @@ const WATER_FLOW = {
   extreme: "Max",
   custom: "Personnalisé",
   custom_water_flow: "Personnalisé",
+  // Valeurs déjà traduites par HA (état = libellé).
+  "arrêt": "Arrêt",
+  arret: "Arrêt",
+  faible: "Faible",
+  "léger": "Léger",
+  leger: "Léger",
+  moyen: "Moyen",
+  "élevé": "Élevé",
+  eleve: "Élevé",
+  "personnalisé": "Personnalisé",
+  personnalise: "Personnalisé",
 };
 
 /** Parcours de nettoyage (mop mode / route) — libellés app Roborock. */
@@ -140,6 +151,14 @@ const MOP_ROUTE = {
   deep_plus: "Profond+",
   custom: "Personnalisé",
   smart_mode: "Intelligent",
+  rapide: "Rapide",
+  "équilibré": "Équilibré",
+  equilibre: "Équilibré",
+  profond: "Profond",
+  "profond+": "Profond+",
+  "personnalisé": "Personnalisé",
+  personnalise: "Personnalisé",
+  intelligent: "Intelligent",
 };
 
 /** Cycles ×1 / ×2. */

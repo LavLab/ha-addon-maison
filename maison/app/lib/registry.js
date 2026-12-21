@@ -26,11 +26,14 @@ export function normalizeRegistry({ areas, devices, entities } = {}) {
     const id = entry?.ei ?? entry?.entity_id;
     if (typeof id !== "string") continue;
     const category = entry.ec != null ? categories[entry.ec] ?? null : entry.entity_category ?? null;
+    const name = cleanText(entry.name_by_user, 80) || cleanText(entry.original_name, 80) || cleanText(entry.name, 80);
     entityInfo.set(id, {
       device: entry.di ?? entry.device_id ?? null,
       area: entry.ai ?? entry.area_id ?? null,
       category: typeof category === "string" ? category : null,
       hidden: Boolean(entry.hb ?? entry.hidden_by),
+      disabled: Boolean(entry.db ?? entry.disabled_by),
+      name: name || null,
     });
   }
   if (!areaNames.size && !deviceInfo.size && !entityInfo.size) return null;

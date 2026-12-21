@@ -1500,6 +1500,8 @@ function buildSheet() {
       sheet.parts.push(row);
       personalIds.add(setting.entity_id);
     }
+    const mopHint = mopAvailabilityNote(device);
+    if (mopHint) body.appendChild(note(mopHint));
   } else if (primary && !primary.readOnly) {
     for (const part of primaryControls(primary, { quick })) {
       body.appendChild(part.el);
@@ -1759,6 +1761,25 @@ function note(text) {
   return p;
 }
 
+/** Message si HA n'expose pas (ou a désactivé) débit d'eau / cycles / parcours. */
+function mopAvailabilityNote(device) {
+  const roles = device?.roles || {};
+  const mop = roles.mop || [];
+  const missing = roles.mopMissing || [];
+  if (mop.length) {
+    if (!missing.length) return null;
+    const names = missing.map((m) => m.name).filter(Boolean).join(", ");
+    return names
+      ? `Activez aussi dans Home Assistant : ${names} (Paramètres → Appareils → ${device.name} → entités désactivées).`
+      : null;
+  }
+  if (missing.length) {
+    const names = missing.map((m) => `« ${m.name} »`).join(", ");
+    return `Débit d'eau / cycles / parcours : activez ${names} dans Home Assistant (Paramètres → Appareils → ${device.name} → afficher les entités désactivées).`;
+  }
+  return "Débit d'eau, cycles et parcours ne sont pas exposés par Home Assistant pour ce robot (souvent désactivés ou absents de l'intégration). Vérifiez Paramètres → Appareils → Robot → entités.";
+}
+
 function headRow(glyph, name) {
   const head = h("div", "panel-head");
   const mark = h("span", "tile-icon");
@@ -1962,6 +1983,8 @@ function buildRobot(view) {
     cleaning.push(bound(row, setting.entity_id));
   }
   if (!roles.mode && !roles.mop.length) cleaning.push(note("Le choix aspirateur ou serpillière n'est pas exposé par Home Assistant pour ce robot."));
+  const mopHint = mopAvailabilityNote(dev);
+  if (mopHint) cleaning.push(note(mopHint));
   if (!dev.primary.can?.fan) cleaning.push(note("La puissance d'aspiration n'est pas réglable depuis Home Assistant."));
   if (live) panel("Nettoyage", 1, cleaning);
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.7
+
+- Robot : détection débit d’eau / cycles / parcours même avec options en français ; le volume sonore sort de la personnalisation ; message si les entités sont désactivées dans Home Assistant.
+
+
 ## 1.3.6
 
 - Chauffage : « Soleil » devient « Présent » (à la maison, chauffage max) et « Lune » devient « Absent » (hors de la maison, chauffage min).

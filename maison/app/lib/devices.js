@@ -10,7 +10,14 @@ import {
   vacuumPersonalLabel,
 } from "./labels.js";
 import { cleanText, numState, roundTo } from "./text.js";
-import { attachVacuumAccessories, vacuumPersonalRank } from "./vacuum-accessories.js";
+import {
+  attachVacuumAccessories,
+  classifyVacuumPersonalOptions,
+  disabledVacuumPersonal,
+  isVacuumPersonalEntity,
+  isVacuumPersonalSetting,
+  vacuumPersonalRank,
+} from "./vacuum-accessories.js";
 
 const CONTROL = new Set(Object.keys(ALLOWED));
 const READ = new Set(["sensor", "binary_sensor"]);
@@ -264,7 +271,9 @@ export function discover(states, { registry = null, exclude = () => false, vacuu
     if (!CONTROL.has(domain) && !READ.has(domain) && !PERSONAL.has(domain) && !PICTURES.has(domain)) continue;
     if (exclude(id)) continue;
     const info = reg?.get(id);
-    if (info?.hidden || (info?.category === "diagnostic" && !MAINTENANCE.test(id))) continue;
+    const personalKeep = isVacuumPersonalEntity(entity);
+    // Ne pas masquer débit d'eau / parcours même s'ils sont « hidden » dans HA.
+    if ((info?.hidden && !personalKeep) || (info?.category === "diagnostic" && !MAINTENANCE.test(id))) continue;
     if (TECHNICAL.some((re) => re.test(id))) continue;
     kept.push(entity);
   }
@@ -362,31 +371,39 @@ export function discover(states, { registry = null, exclude = () => false, vacuu
     let roles = null;
     if (primaryControl?.domain === "vacuum") {
       const selects = settings.filter((x) => (x.domain === "select" || x.domain === "input_select") && !x.readOnly);
-      const mode = selects.find(
-        (x) => CLEAN_MODE.test(x.entity_id) || CLEAN_MODE.test(x.name || "") || (x.options || []).some((o) => CLEAN_OPTIONS.has(o.value)),
-      );
-      // Tout select/number non avancé du robot = personnalisation (intensité serpillière, route, débit…).
+      const mode = selects.find((x) => {
+        if (isVacuumPersonalSetting(x) || classifyVacuumPersonalOptions(x.options)) return false;
+        return CLEAN_MODE.test(x.entity_id) || CLEAN_MODE.test(x.name || "") || (x.options || []).some((o) => CLEAN_OPTIONS.has(o.value));
+      });
+      // Uniquement débit d'eau / cycles / parcours (pas le volume sonore, etc.).
       const personal = settings
         .filter((x) => {
           if (x.readOnly || x.entity_id === mode?.entity_id || !PERSONAL_DOMAINS.has(x.domain)) return false;
           if (VACUUM_ADVANCED.test(x.entity_id) || VACUUM_ADVANCED.test(x.name || "")) return false;
-          return true;
+          return isVacuumPersonalSetting(x);
         })
-        .sort((a, b) => vacuumPersonalRank(a.entity_id, a.name) - vacuumPersonalRank(b.entity_id, b.name) || a.name.localeCompare(b.name, "fr"));
+        .sort(
+          (a, b) =>
+            vacuumPersonalRank(a.entity_id, a.name, a.options) - vacuumPersonalRank(b.entity_id, b.name, b.options) ||
+            a.name.localeCompare(b.name, "fr"),
+        );
+      const present = new Set(personal.map((x) => x.entity_id));
       roles = {
         mode: mode?.entity_id || null,
         mop: personal.map((x) => x.entity_id),
+        mopMissing: disabledVacuumPersonal(reg, primary.entity_id, present),
       };
       // Libellés comme dans l'app Roborock (Débit d'eau · Moyen, Cycles · ×1, Parcours · Équilibré).
       for (const setting of personal) {
         const rawName = setting.name;
+        const kind = classifyVacuumPersonalOptions(setting.options);
         setting.name = vacuumPersonalLabel(setting.entity_id, rawName);
         if (!Array.isArray(setting.options)) continue;
-        if (isWaterFlowSetting(setting.entity_id, rawName) || isWaterFlowSetting(setting.entity_id, setting.name)) {
+        if (kind === "water" || isWaterFlowSetting(setting.entity_id, rawName) || isWaterFlowSetting(setting.entity_id, setting.name)) {
           setting.options = setting.options.map((o) => ({ value: o.value, label: labels.waterFlow(o.value) }));
-        } else if (isMopRouteSetting(setting.entity_id, rawName) || isMopRouteSetting(setting.entity_id, setting.name)) {
+        } else if (kind === "route" || isMopRouteSetting(setting.entity_id, rawName) || isMopRouteSetting(setting.entity_id, setting.name)) {
           setting.options = setting.options.map((o) => ({ value: o.value, label: labels.mopRoute(o.value) }));
-        } else if (isCleanCyclesSetting(setting.entity_id, rawName) || isCleanCyclesSetting(setting.entity_id, setting.name)) {
+        } else if (kind === "cycles" || isCleanCyclesSetting(setting.entity_id, rawName) || isCleanCyclesSetting(setting.entity_id, setting.name)) {
           setting.options = setting.options.map((o) => ({ value: o.value, label: labels.cleanCycles(o.value) }));
         }
       }
