@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.11
+
+- Robot : aspiration seulement si le mode aspire ; débit d’eau / cycles / parcours seulement si la serpillière est active.
+
 ## 1.3.10
 
 - Robot : aspiration, débit d’eau, cycles et parcours en boutons icône + label (comme le mode de nettoyage), plus de pilules.

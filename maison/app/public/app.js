@@ -1508,14 +1508,14 @@ function buildSheet() {
       personalIds.add(roles.mode);
     }
     if (primary.can?.fan) {
-      const fan = fanChoiceControl(id);
+      const fan = fanChoiceControl(id, roles.mode);
       body.appendChild(fan.el);
       sheet.parts.push({ ...fan, id });
     }
     for (const mopId of roles.mop || []) {
       const setting = device.settings.find((x) => x.entity_id === mopId);
       if (!setting) continue;
-      const row = mopSettingControl(setting);
+      const row = mopSettingControl(setting, roles.mode);
       body.appendChild(row.el);
       sheet.parts.push({ ...row, id: setting.entity_id });
       personalIds.add(setting.entity_id);
@@ -1907,6 +1907,39 @@ function vacuumSelectIcon(setting, value) {
   return "tune";
 }
 
+/** Mode parent : aspiration utile seulement si le robot aspire. */
+function modeHasVacuum(state) {
+  const s = String(state || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "");
+  if (!s || s === "unknown" || s === "unavailable") return true;
+  // Serpillière seule → pas d'aspiration.
+  if (s === "mop" || s === "serpilliere" || s === "serpilliére") return false;
+  if (/^serpill/.test(s) && !/aspir|vac/.test(s)) return false;
+  return true;
+}
+
+/** Mode parent : eau / cycles / parcours seulement si la serpillière est active. */
+function modeHasMop(state) {
+  const s = String(state || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "");
+  if (!s || s === "unknown" || s === "unavailable") return true;
+  // Aspirateur seul → pas de réglages serpillière.
+  if (s === "vacuum" || s === "vac" || s === "aspirateur") return false;
+  if (/^aspir/.test(s) && !/serpill|mop/.test(s)) return false;
+  return true;
+}
+
+function modeState(modeId) {
+  if (!modeId) return null;
+  return ctrlOf(modeId)?.state ?? null;
+}
+
 /** Boutons icône + label (comme le mode aspirateur / serpillière). */
 function choiceControl(label, opts) {
   const wrap = h("div", "field");
@@ -1918,6 +1951,9 @@ function choiceControl(label, opts) {
   return {
     el: wrap,
     update(ctrl) {
+      const show = opts.visible ? opts.visible(ctrl) !== false : true;
+      wrap.hidden = !show;
+      if (!show) return;
       const list = opts.options(ctrl) || [];
       const sig = list.map((o) => `${o.value}:${o.label}:${opts.iconOf?.(o.value) || ""}`).join("|");
       if (sig !== built) {
@@ -1951,23 +1987,25 @@ function modeControl(id, label) {
   });
 }
 
-function mopSettingControl(setting) {
+function mopSettingControl(setting, modeId = null) {
   const id = setting.entity_id;
   return choiceControl(setting.name, {
     options: (c) => c.options || setting.options || [],
     current: (c) => c.state,
     busyId: () => id,
     iconOf: (value) => vacuumSelectIcon(setting, value),
+    visible: () => !modeId || modeHasMop(modeState(modeId)),
     send: (option) => command(ctrlOf(id), "select_option", { option }, { patch: { state: option } }),
   });
 }
 
-function fanChoiceControl(vacuumId) {
+function fanChoiceControl(vacuumId, modeId = null) {
   return choiceControl("Puissance d'aspiration", {
     options: (c) => c.fanSpeeds || [],
     current: (c) => c.fanSpeed,
     busyId: () => vacuumId,
     iconOf: (value) => choiceIcon(value, FAN_ICON, "fan"),
+    visible: () => !modeId || modeHasVacuum(modeState(modeId)),
     send: (v) => command(ctrlOf(vacuumId), "set_fan_speed", { fan_speed: v }, { patch: { fanSpeed: v } }),
   });
 }
@@ -2119,12 +2157,12 @@ function buildRobot(view) {
   const roles = dev.roles || { mode: null, mop: [] };
   if (roles.mode) cleaning.push(bound(modeControl(roles.mode, "Mode de nettoyage"), roles.mode));
   if (dev.primary.can?.fan) {
-    cleaning.push(bound(fanChoiceControl(id), id));
+    cleaning.push(bound(fanChoiceControl(id, roles.mode), id));
   }
   for (const mopId of roles.mop) {
     const setting = dev.settings.find((x) => x.entity_id === mopId);
     if (!setting) continue;
-    cleaning.push(bound(mopSettingControl(setting), setting.entity_id));
+    cleaning.push(bound(mopSettingControl(setting, roles.mode), setting.entity_id));
   }
   if (!roles.mode && !roles.mop.length) cleaning.push(note("Le choix aspirateur ou serpillière n'est pas exposé par Home Assistant pour ce robot."));
   const mopHint = mopAvailabilityNote(dev);
