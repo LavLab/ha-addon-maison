@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.19
+
+- Robot : message plus clair si HA n’a aucun segment de carte (ex. Q10) pour le nettoyage par pièce.
+
 ## 1.3.18
 
 - Onglet robot : plus de trou dans le bloc principal (piles gauche/droite à hauteurs indépendantes).

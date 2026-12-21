@@ -2119,7 +2119,7 @@ function robotMap(devId) {
       let text = "";
       if (!areas.length) {
         text = c.areasKnown
-          ? `Aucune pièce associée. Dans Home Assistant : Paramètres → Entités → ${d.name} → roue dentée → « Associer les segments aux zones ».`
+          ? `Nettoyage pièce par pièce indisponible : Home Assistant ne voit aucun segment de carte pour ${d.name} (souvent le cas du Roborock Q10). Utilisez « Démarrer » pour toute la maison. Si HA affiche plus tard des segments : Paramètres → Entités → ${d.name} → roue dentée → Associer aux zones.`
           : "Nettoyage par pièce : Home Assistant n'a pas encore fourni les pièces du robot.";
       } else if (!c.can.area) text = "Ce robot n'annonce pas le nettoyage par pièce dans Home Assistant.";
       setText(hintText, text);
