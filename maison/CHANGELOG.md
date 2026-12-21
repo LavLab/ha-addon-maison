@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- Accueil : le planning chauffage (Soleil / Lune / jour travaillé) n’apparaît plus ici ; il reste sur l’onglet Chauffage.
+
 ## 1.2.0
 
 - Accueil regroupé par catégorie d'équipement (chauffage, ménage, lumières, TV, cuisine…), avec un raccourci vers chaque onglet.

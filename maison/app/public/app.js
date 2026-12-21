@@ -1531,7 +1531,6 @@ function roomSections(view, { skipClimate, span, only }) {
 
 function buildAccueil(view) {
   section("Chauffage", 2, [heatingBlock(false)], "hero", { label: "Réglages", view: "chauffage" });
-  section("Planning", 2, planningTiles(view, false));
   const shown = new Set(availableViews(view).map((v) => v.id));
   for (const category of view.categories || []) {
     const tiles = category.devices
