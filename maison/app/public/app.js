@@ -1483,12 +1483,16 @@ function section(title, span, children, extra, link) {
   return node;
 }
 
-function heatingBlock(tall) {
+function heatingBlock(tall, { withChart = true } = {}) {
   const d = dial();
-  const c = chart(tall);
-  const block = h("div", "climate");
-  block.append(d.el, c.el);
-  parts.push(d, c);
+  const block = h("div", withChart ? "climate" : "climate climate-dial-only");
+  block.append(d.el);
+  parts.push(d);
+  if (withChart) {
+    const c = chart(tall);
+    block.append(c.el);
+    parts.push(c);
+  }
   return block;
 }
 
@@ -1530,7 +1534,7 @@ function roomSections(view, { skipClimate, span, only }) {
 }
 
 function buildAccueil(view) {
-  section("Chauffage", 2, [heatingBlock(false)], "hero", { label: "Réglages", view: "chauffage" });
+  section("Chauffage", 2, [heatingBlock(false, { withChart: false })], "hero", { label: "Réglages", view: "chauffage" });
   const shown = new Set(availableViews(view).map((v) => v.id));
   for (const category of view.categories || []) {
     const tiles = category.devices

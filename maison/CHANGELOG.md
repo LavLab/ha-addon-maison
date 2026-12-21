@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2
+
+- Accueil : plus de graphique de température ; seul le cadran reste. Le graphique reste sur l’onglet Chauffage.
+
 ## 1.2.1
 
 - Accueil : le planning chauffage (Soleil / Lune / jour travaillé) n’apparaît plus ici ; il reste sur l’onglet Chauffage.
