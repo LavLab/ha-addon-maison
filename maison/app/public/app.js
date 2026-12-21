@@ -1,4 +1,4 @@
-import { DISHES, DISH_KINDS, PROGRAMS, TIMER_PRESETS } from "./cuisine-data.js";
+import { DISHES, DISH_KINDS, OVEN_START_PROGRAMS, PROGRAMS, TIMER_PRESETS } from "./cuisine-data.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const $ = (id) => document.getElementById(id);
@@ -1483,7 +1483,7 @@ function buildSheet() {
     const g = gauge("Four", "°", 0, 250, (v) => (v >= 220 ? "red" : v >= 120 ? "hot" : "green"));
     body.appendChild(g.el);
     sheet.parts.push({ update: (view) => g.update(view.oven?.on ? view.oven.temperature : null, view.oven?.on ? view.oven.programLabel || "En marche" : "Éteint") });
-    const note = h("p", "sheet-note", "Le four Haier ne propose pas de commande fiable dans Home Assistant : affichage seulement.");
+    const note = h("p", "sheet-note", "Commande dans l'onglet Cuisine (programme, température, durée).");
     body.appendChild(note);
   }
 
@@ -2294,6 +2294,73 @@ function ovenHero(devId) {
     for (const setting of dev.settings) rows.appendChild(bound(settingRow(setting), setting.entity_id));
     box.appendChild(rows);
   }
+
+  const startPanel = h("div", "oven-start");
+  const progChips = h("div", "chips oven-prog-picks");
+  const progButtons = new Map();
+  let pickProgram = "10";
+  let pickTemp = 180;
+  let pickDuration = 30;
+  let pickPreheat = true;
+  for (const p of OVEN_START_PROGRAMS) {
+    const b = button("chip-btn", p.label);
+    b.addEventListener("click", () => {
+      pickProgram = p.value;
+      refresh();
+    });
+    progButtons.set(p.value, b);
+    progChips.appendChild(b);
+  }
+  const tempField = h("label", "oven-field");
+  tempField.append(h("span", "", "Température"), Object.assign(h("input"), { type: "number", min: "50", max: "240", step: "5", value: String(pickTemp) }));
+  const tempInput = tempField.querySelector("input");
+  tempInput.addEventListener("change", () => {
+    const v = Number(tempInput.value);
+    if (Number.isFinite(v)) pickTemp = Math.min(240, Math.max(50, Math.round(v)));
+    tempInput.value = String(pickTemp);
+  });
+  const durField = h("label", "oven-field");
+  durField.append(h("span", "", "Durée (min)"), Object.assign(h("input"), { type: "number", min: "0", max: "600", step: "5", value: String(pickDuration) }));
+  const durInput = durField.querySelector("input");
+  durInput.addEventListener("change", () => {
+    const v = Number(durInput.value);
+    if (Number.isFinite(v)) pickDuration = Math.min(600, Math.max(0, Math.round(v)));
+    durInput.value = String(pickDuration);
+  });
+  const preheatBtn = button("chip-btn", "Préchauffage");
+  preheatBtn.addEventListener("click", () => {
+    pickPreheat = !pickPreheat;
+    refresh();
+  });
+  const startBtn = button("big-btn clean-btn", "Démarrer le four", "play");
+  const stopBtn = button("big-btn", "Arrêter", "pause");
+  const ovenCtrl = () => {
+    const id = current?.oven?.powerId;
+    if (!id) return null;
+    return { entity_id: id, name: "Four", available: current?.oven?.presence === "ok" };
+  };
+  startBtn.addEventListener("click", () => {
+    const c = ovenCtrl();
+    if (!c) return;
+    armOrRun(c, () =>
+      command(
+        c,
+        "start",
+        { temperature: pickTemp, program: pickProgram, duration: pickDuration || undefined, preheat: pickPreheat },
+        { confirm: true, done: "Four démarré." },
+      ),
+    );
+  });
+  stopBtn.addEventListener("click", () => {
+    const c = ovenCtrl();
+    if (!c) return;
+    armOrRun(c, () => command(c, "stop", {}, { confirm: true, done: "Four arrêté." }));
+  });
+  const fields = h("div", "oven-fields");
+  fields.append(tempField, durField, preheatBtn);
+  startPanel.append(h("div", "field-head", "Lancer un programme"), progChips, fields, h("div", "oven-actions", startBtn, stopBtn));
+  if (interactive()) box.appendChild(startPanel);
+
   const hintText = note("");
   box.appendChild(hintText);
   parts.push({
@@ -2308,16 +2375,31 @@ function ovenHero(devId) {
       const states = [o.preheating, o.steam, o.childLock, o.remote === true];
       flagEls.forEach((f, i) => f.classList.toggle("is-on", Boolean(states[i])));
       box.classList.toggle("is-on", Boolean(o.on));
-      const controllable = (devices.get(devId)?.settings || []).some((x) => !x.readOnly);
-      setText(
-        hintText,
-        controllable
+
+      const id = o.powerId;
+      const can = interactive() && o.canControl && id;
+      startPanel.hidden = !can;
+      if (can) {
+        for (const [value, b] of progButtons) b.setAttribute("aria-pressed", value === pickProgram ? "true" : "false");
+        preheatBtn.setAttribute("aria-pressed", pickPreheat ? "true" : "false");
+        const busyOven = busy.has(id);
+        const armedOven = isArmed(id);
+        startBtn.disabled = busyOven || o.remote !== true || o.presence !== "ok";
+        stopBtn.disabled = busyOven || !o.on;
+        setText(startBtn.querySelector("span") || startBtn, busyOven ? "Envoi…" : armedOven ? "Toucher encore pour confirmer" : "Démarrer le four");
+        setText(stopBtn.querySelector("span") || stopBtn, busyOven ? "Envoi…" : armedOven ? "Toucher encore pour confirmer" : "Arrêter");
+      }
+
+      let text = "";
+      if (!can) {
+        text = (devices.get(devId)?.settings || []).some((x) => !x.readOnly)
           ? ""
-          : o.remote === true
-            ? "Commande à distance active sur le four, mais Home Assistant ne propose aucune commande pour ce modèle : réglages sur la façade."
-            : "Le four se règle sur sa façade : la commande à distance est désactivée et Home Assistant ne propose aucune commande pour ce modèle.",
-      );
-      hintText.hidden = controllable;
+          : "Affichage seulement : pas encore de commande four côté Maison.";
+      } else if (o.remote !== true) {
+        text = "Activez la commande à distance sur le four (bouton Wi‑Fi → hOn) pour démarrer depuis Maison.";
+      }
+      setText(hintText, text);
+      hintText.hidden = !text;
     },
   });
   return box;

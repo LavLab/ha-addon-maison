@@ -192,6 +192,7 @@ const OVEN_PROGRAM = {
   roast: "Rôtissage",
   warm: "Maintien au chaud",
   air_fry: "Friteuse",
+  tailor_bake: "Taylor Bake",
 };
 
 const SWITCH = { on: "Allumé", off: "Éteint" };

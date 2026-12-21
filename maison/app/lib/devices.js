@@ -446,12 +446,15 @@ export function discover(states, { registry = null, exclude = () => false, vacuu
     }
     roomMeta.set(room.id, room);
 
+    const isOven = members.some((e) => e.entity_id === OVEN_POWER_ID);
+    if (isOven) allowed.add(OVEN_POWER_ID);
+
     devices.push({
       id: key,
       name,
       room: room.id,
-      kind: members.some((e) => e.entity_id === OVEN_POWER_ID) ? "oven" : primaryControl?.domain || "sensor",
-      category: members.some((e) => e.entity_id === OVEN_POWER_ID) ? "cuisine" : CATEGORY_OF[primaryControl?.domain] || (primaryControl ? "autres" : "capteurs"),
+      kind: isOven ? "oven" : primaryControl?.domain || "sensor",
+      category: isOven ? "cuisine" : CATEGORY_OF[primaryControl?.domain] || (primaryControl ? "autres" : "capteurs"),
       maintenance,
       map,
       roles,

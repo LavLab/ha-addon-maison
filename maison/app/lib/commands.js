@@ -1,5 +1,6 @@
 import { thermostatLimits } from "./catalog.js";
 import { parseQ10Select, resolveQ10SelectOption } from "./q10-mop.js";
+import { resolveOvenCommand } from "./oven-control.js";
 
 /**
  * Liste blanche des commandes. Le navigateur envoie { entity_id, service, data?, confirm? } ;
@@ -101,6 +102,13 @@ export function resolveCommand(body, ctx) {
     const raw = body.data && typeof body.data === "object" && !Array.isArray(body.data) ? body.data : {};
     const option = typeof raw.option === "string" ? raw.option : "";
     return resolveQ10SelectOption(entityId, option, ctx) || deny("Commande refusée.", 403);
+  }
+
+  // Four Haier : binary_sensor.oven_status + start/stop → hon.turn_on_oven / hon.turn_off.
+  if (typeof service === "string") {
+    const raw = body.data && typeof body.data === "object" && !Array.isArray(body.data) ? body.data : {};
+    const oven = resolveOvenCommand(entityId, service, raw, body, ctx);
+    if (oven) return oven;
   }
 
   if (!Object.hasOwn(ALLOWED, domain) || typeof service !== "string" || !ALLOWED[domain].includes(service)) {

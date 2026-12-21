@@ -1,3 +1,14 @@
+/** Programmes démarrables via hon.turn_on_oven (codes hOn du H6). */
+export const OVEN_START_PROGRAMS = [
+  { value: "5", label: "Conventionnel" },
+  { value: "10", label: "Taylor Bake" },
+  { value: "6", label: "Chaleur tournante" },
+  { value: "4", label: "Sole + ventilateur" },
+  { value: "3", label: "Sole" },
+  { value: "23", label: "Multi-niveaux" },
+  { value: "54", label: "Soft+" },
+];
+
 /** Fonctions courantes des fours Haier, clés alignées sur sensor.oven_program_name. */
 export const PROGRAMS = [
   { keys: ["conventional", "bake"], name: "Conventionnel", heat: "Sole + voûte", temp: "50 – 250 °C", best: "180 °C", use: "Cuisson classique sur un niveau : gâteaux, quiches, rôtis, gratins." },

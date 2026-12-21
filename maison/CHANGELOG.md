@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.21
+
+- Cuisine : démarrer / arrêter le four Haier (programme, température, durée, préchauffage) via hOn.
+
 ## 1.3.20
 
 - Robot : les pièces associées dans HA apparaissent sous ~20 s (plus besoin d’attendre 10 min).

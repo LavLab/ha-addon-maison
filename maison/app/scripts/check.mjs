@@ -348,10 +348,71 @@ async function checkQ10MopBridge() {
   console.log("[check] pont Q10 OK (eau/cycles/parcours via send_command)");
 }
 
+async function checkOvenControl() {
+  const { discover } = await import("../lib/devices.js");
+  const { resolveCommand } = await import("../lib/commands.js");
+
+  const states = new Map([
+    ["binary_sensor.oven_status", { entity_id: "binary_sensor.oven_status", state: "off", attributes: { friendly_name: "Four", device_class: "power" } }],
+    ["binary_sensor.oven_remote_control", { entity_id: "binary_sensor.oven_remote_control", state: "on", attributes: { friendly_name: "Remote", device_class: "connectivity" } }],
+    ["sensor.oven_program_name", { entity_id: "sensor.oven_program_name", state: "tailor_bake", attributes: { friendly_name: "Program" } }],
+    ["sensor.oven_temperature", { entity_id: "sensor.oven_temperature", state: "0", attributes: { unit_of_measurement: "°C" } }],
+    ["sensor.oven_selected_temperature", { entity_id: "sensor.oven_selected_temperature", state: "0", attributes: { unit_of_measurement: "°C" } }],
+  ]);
+  const deviceId = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  const discovery = discover(states, {
+    registry: {
+      areaNames: new Map([["cuisine", "Cuisine"]]),
+      deviceInfo: new Map([[deviceId, { area: "cuisine", name: "Four" }]]),
+      entityInfo: new Map(
+        [...states.keys()].map((id) => [id, { device: deviceId, area: "cuisine", category: null, hidden: false, disabled: false, name: null }]),
+      ),
+    },
+  });
+  if (!discovery.allowed.has("binary_sensor.oven_status")) throw new Error("four absent de allowed");
+  const oven = discovery.devices.find((d) => d.kind === "oven");
+  if (!oven) throw new Error("appareil four introuvable");
+
+  const ctx = {
+    get: (id) => states.get(id) || null,
+    allowed: discovery.allowed,
+    areasOf: () => [],
+    ovenDeviceId: deviceId,
+  };
+  const denied = resolveCommand({ entity_id: "binary_sensor.oven_status", service: "start", data: { temperature: 180, program: "10" } }, ctx);
+  if (denied.status !== 428) throw new Error(`confirmation four attendue, reçu ${JSON.stringify(denied)}`);
+
+  const start = resolveCommand(
+    { entity_id: "binary_sensor.oven_status", service: "start", confirm: true, data: { temperature: 180, program: "10", duration: 45, preheat: true } },
+    ctx,
+  );
+  if (start.error) throw new Error(`démarrage four refusé: ${start.error}`);
+  if (start.domain !== "hon" || start.service !== "turn_on_oven") throw new Error(`hon.turn_on_oven attendu, reçu ${start.domain}.${start.service}`);
+  if (start.data?.device !== deviceId || start.data?.temperature !== 180 || start.data?.program !== "10" || start.data?.duration !== 45 || start.data?.preheat !== true) {
+    throw new Error(`payload four incorrect: ${JSON.stringify(start.data)}`);
+  }
+
+  const stop = resolveCommand({ entity_id: "binary_sensor.oven_status", service: "stop", confirm: true }, ctx);
+  if (stop.error) throw new Error(`arrêt four refusé: ${stop.error}`);
+  if (stop.domain !== "hon" || stop.service !== "turn_off" || stop.data?.device !== deviceId) {
+    throw new Error(`hon.turn_off attendu, reçu ${JSON.stringify(stop)}`);
+  }
+
+  states.set("binary_sensor.oven_remote_control", { ...states.get("binary_sensor.oven_remote_control"), state: "off" });
+  const remoteOff = resolveCommand(
+    { entity_id: "binary_sensor.oven_status", service: "start", confirm: true, data: { temperature: 180, program: "10" } },
+    ctx,
+  );
+  if (remoteOff.status !== 409) throw new Error("refus attendu si commande à distance off");
+
+  console.log("[check] four Haier OK (hon.turn_on_oven / turn_off)");
+}
+
 try {
   await checkSyntax();
   await checkVacuumAccessories();
   await checkQ10MopBridge();
+  await checkOvenControl();
   await smokeServer();
   console.log("[check] OK");
 } catch (err) {

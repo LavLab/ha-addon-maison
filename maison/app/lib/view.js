@@ -214,6 +214,8 @@ export function buildView(states, config, options = {}) {
       preheating: flag(get(OVEN_PREHEAT_ID)) === true,
       steam: flag(get(OVEN_STEAM_ID)) === true,
       remote: flag(get(OVEN_REMOTE_ID)),
+      powerId: ovenPower ? OVEN_POWER_ID : null,
+      canControl: Boolean(ovenPower && discovery?.allowed?.has(OVEN_POWER_ID)),
     },
     vacuum: {
       state: vacuumState,

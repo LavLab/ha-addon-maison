@@ -868,6 +868,15 @@ button.row:hover { background: rgba(255, 255, 255, 0.07); }
 .flag { padding: 8px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.04); color: var(--faint); font-size: 0.9rem; opacity: 0.75; }
 .flag.is-on { background: color-mix(in srgb, var(--hot) 18%, transparent); color: var(--hot); opacity: 1; }
 .oven-controls { display: flex; flex-direction: column; gap: 8px; }
+.oven-start { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+.oven-prog-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.oven-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; align-items: end; }
+.oven-field { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 0.9rem; }
+.oven-field input {
+  width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05); color: var(--ink); font: inherit; font-size: 1.1rem;
+}
+.oven-actions { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
 
 .schedule { display: flex; flex-direction: column; gap: 10px; }
 .schedule-bar { height: 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }

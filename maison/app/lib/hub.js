@@ -143,6 +143,18 @@ export function applyDemo(states, cmd) {
     case "input_number.set_value":
       entity.state = String(d.value);
       break;
+    case "hon.turn_on_oven":
+      flip(true);
+      {
+        const temp = states.get("sensor.oven_selected_temperature");
+        if (temp && d.temperature != null) {
+          states.set("sensor.oven_selected_temperature", { ...temp, state: String(d.temperature) });
+        }
+      }
+      break;
+    case "hon.turn_off":
+      flip(false);
+      break;
     default:
       return;
   }
@@ -283,10 +295,14 @@ function createHub() {
       const { discovery } = compute();
       const states = demo ? sampleStates : liveStates;
       if (!discovery || !states) return { error: "Home Assistant n'est pas encore connecté.", status: 503 };
+      const ovenDeviceId = demo
+        ? "demo-oven"
+        : registry?.entityInfo?.get("binary_sensor.oven_status")?.device || null;
       const resolved = resolveCommand(body, {
         get: (id) => states.get(id) || discovery.q10States?.get(id) || null,
         allowed: discovery.allowed,
         areasOf: (id) => vacuumAreas?.get(id) || [],
+        ovenDeviceId,
       });
       if (resolved.error) return resolved;
       if (resolved.q10Select) {
