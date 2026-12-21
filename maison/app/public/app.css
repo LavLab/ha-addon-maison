@@ -156,9 +156,23 @@ p { margin: 0; }
   display: grid;
   gap: 18px 20px;
   align-content: start;
-  align-items: start; /* ne pas étirer un bloc court à la hauteur du voisin (trou sous le robot) */
+  align-items: start;
   animation: rise 0.45s var(--ease);
 }
+/* Colonnes robot indépendantes : Nettoyage colle sous le principal, sans trou. */
+.robot-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 18px 20px;
+  align-items: start;
+}
+.robot-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.robot-col > .section { width: 100%; }
 #board.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 #board.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .section.span-all { grid-column: 1 / -1; }

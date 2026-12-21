@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.16
+
+- Onglet robot : colonnes gauche/droite indépendantes — Nettoyage colle sous le principal, plus de trou dû à Réglages.
+
 ## 1.3.15
 
 - Onglet robot : plus de trou sous le bloc principal (la grille n’étire plus les blocs à la hauteur du voisin).

@@ -1603,7 +1603,7 @@ function closeSheet() {
 
 /* ---------- vues ---------- */
 
-function section(title, span, children, extra, link) {
+function section(title, span, children, extra, link, parent) {
   const node = h("section", span ? `section span-${span}` : "section");
   if (extra) node.classList.add(...extra.split(" "));
   if (title && link) {
@@ -1617,7 +1617,7 @@ function section(title, span, children, extra, link) {
   const grid = h("div", "tiles");
   for (const child of children) if (child) grid.appendChild(child.el || child);
   node.appendChild(grid);
-  $("board").appendChild(node);
+  (parent || $("board")).appendChild(node);
   return node;
 }
 
@@ -1761,8 +1761,8 @@ function bound(part, id) {
   return part.el;
 }
 
-function panel(title, span, nodes, extra, link) {
-  const node = section(title, span, [], extra ? `panel-section ${extra}` : "panel-section", link);
+function panel(title, span, nodes, extra, link, parent) {
+  const node = section(title, span, [], extra ? `panel-section ${extra}` : "panel-section", link, parent);
   const box = node.querySelector(".tiles");
   box.className = "panel";
   for (const child of nodes) if (child) box.appendChild(child.el || child);
@@ -2152,9 +2152,16 @@ function buildRobot(view) {
   const dev = devices.get(robotPick);
   const id = dev.primary.entity_id;
   const live = interactive();
-  panel(null, 2, [robotHero(dev.id)], "hero");
 
-  // Réglages à droite du principal ; Nettoyage sous le principal (gauche) ; carte à droite.
+  // Deux colonnes indépendantes : plus de trou sous le principal (Réglages ne force plus la ligne).
+  const layout = h("section", "section span-all robot-layout");
+  const left = h("div", "robot-col");
+  const right = h("div", "robot-col");
+  layout.append(left, right);
+  $("board").appendChild(layout);
+
+  panel(null, null, [robotHero(dev.id)], "hero", null, left);
+
   const used = new Set();
   const roles = dev.roles || { mode: null, mop: [] };
   for (const mopId of roles.mop || []) used.add(mopId);
@@ -2163,7 +2170,7 @@ function buildRobot(view) {
     const row = settingRow(setting);
     return bound(row, setting.entity_id);
   });
-  if (rows.length && live) panel("Réglages", 1, rows);
+  if (rows.length && live) panel("Réglages", null, rows, null, null, right);
 
   const cleaning = [];
   if (roles.mode) cleaning.push(bound(modeControl(roles.mode, "Mode de nettoyage"), roles.mode));
@@ -2179,9 +2186,9 @@ function buildRobot(view) {
   const mopHint = mopAvailabilityNote(dev);
   if (mopHint) cleaning.push(note(mopHint));
   if (!dev.primary.can?.fan) cleaning.push(note("La puissance d'aspiration n'est pas réglable depuis Home Assistant."));
-  if (live) panel("Nettoyage", 2, cleaning);
+  if (live) panel("Nettoyage", null, cleaning, null, null, left);
 
-  panel("Carte et pièces", 1, [robotMap(dev.id)]);
+  panel("Carte et pièces", null, [robotMap(dev.id)], null, null, right);
 
   const wear = infoRows(() => devices.get(dev.id)?.maintenance || []);
   parts.push(wear);
