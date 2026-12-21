@@ -1951,9 +1951,10 @@ function choiceControl(label, opts) {
   return {
     el: wrap,
     update(ctrl) {
+      // visibility:hidden (pas display:none) : la place reste, la popup ne saute pas.
       const show = opts.visible ? opts.visible(ctrl) !== false : true;
-      wrap.hidden = !show;
-      if (!show) return;
+      wrap.classList.toggle("is-dormant", !show);
+      wrap.setAttribute("aria-hidden", show ? "false" : "true");
       const list = opts.options(ctrl) || [];
       const sig = list.map((o) => `${o.value}:${o.label}:${opts.iconOf?.(o.value) || ""}`).join("|");
       if (sig !== built) {
@@ -1971,7 +1972,7 @@ function choiceControl(label, opts) {
       const busyId = opts.busyId?.(ctrl) || ctrl?.entity_id;
       for (const [v, b] of buttons) {
         b.setAttribute("aria-pressed", v === now ? "true" : "false");
-        b.disabled = !ctrl?.available || busy.has(busyId) || !interactive();
+        b.disabled = !show || !ctrl?.available || busy.has(busyId) || !interactive();
       }
     },
   };

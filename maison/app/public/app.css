@@ -809,6 +809,11 @@ button.row:hover { background: rgba(255, 255, 255, 0.07); }
 }
 .mode-btn svg { width: 30px; height: 30px; }
 .mode-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--blue) 22%, var(--card)); border-color: color-mix(in srgb, var(--blue) 55%, transparent); color: var(--blue); }
+/* Options enfants du mode robot : invisibles mais la place reste (pas de redimensionnement popup). */
+.field.is-dormant {
+  visibility: hidden;
+  pointer-events: none;
+}
 
 .robot-map { display: flex; flex-direction: column; gap: 12px; }
 .map-frame { position: relative; border-radius: 18px; overflow: hidden; background: #101216; border: 1px solid var(--line); min-height: 180px; display: grid; place-items: center; }

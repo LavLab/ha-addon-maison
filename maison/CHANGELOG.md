@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.12
+
+- Robot : changer de mode ne redimensionne plus la popup (les options masquées gardent leur place).
+
 ## 1.3.11
 
 - Robot : aspiration seulement si le mode aspire ; débit d’eau / cycles / parcours seulement si la serpillière est active.
