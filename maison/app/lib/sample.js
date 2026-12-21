@@ -14,7 +14,7 @@ export const ILLUSTRATIVE_AMBIENT = 18.4;
 
 /**
  * Bornes absentes de l'export (il ne contient pas les attributs) mais nécessaires pour régler
- * les températures Soleil et Lune dans l'exemple. Mêmes bornes que le thermostat.
+ * les températures Présent et Absent dans l'exemple. Mêmes bornes que le thermostat.
  */
 const SAMPLE_ATTRIBUTES = {
   "input_number.temperature_soleil": { min: 5, max: 35, step: 0.5, mode: "box" },

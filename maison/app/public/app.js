@@ -753,7 +753,17 @@ function infoTile(glyph, name, read) {
   return t;
 }
 
-/** Tuile à deux boutons − / + pour un réglage numérique (températures Soleil et Lune). */
+/** Libellés d’affichage des plages HA « Soleil » / « Lune ». */
+const PHASE_UI = {
+  Soleil: { tile: "Présent", plage: "Présent · chauffage max", summary: "Présent à la maison" },
+  Lune: { tile: "Absent", plage: "Absent · chauffage min", summary: "Absent de la maison" },
+};
+
+function phaseUi(phase) {
+  return PHASE_UI[phase] || null;
+}
+
+/** Tuile à deux boutons − / + pour un réglage numérique (températures Présent et Absent). */
 function numberTile(entityId, glyph, name, tone, isNow) {
   const ctrl = controls.get(entityId);
   const live = interactive() && ctrl && !ctrl.readOnly;
@@ -1606,13 +1616,15 @@ function planningTiles(view, withPlage) {
   const ids = view.heating.ids || {};
   const list = [];
   if (withPlage) {
-    list.push(infoTile("calendar", "Plage en cours", (v) => ({ value: v.heating.phase || "—", tone: v.heating.phase === "Soleil" ? "sun" : "moon" })));
+    list.push(infoTile("calendar", "Plage en cours", (v) => ({ value: phaseUi(v.heating.phase)?.plage || "—", tone: v.heating.phase === "Soleil" ? "sun" : "moon" })));
     list.at(-1).el.classList.add("wide");
   }
   const soleilNow = (v) => v.heating.phase === "Soleil";
   const luneNow = (v) => v.heating.phase === "Lune";
-  list.push(ids.soleil ? numberTile(ids.soleil, "sun", "Soleil", "sun", soleilNow) : infoTile("sun", "Soleil", (v) => ({ value: `${temp1(v.heating.soleil)}°`, sub: soleilNow(v) ? "En cours" : "", tone: "sun", on: soleilNow(v) })));
-  list.push(ids.lune ? numberTile(ids.lune, "moon", "Lune", "moon", luneNow) : infoTile("moon", "Lune", (v) => ({ value: `${temp1(v.heating.lune)}°`, sub: luneNow(v) ? "En cours" : "", tone: "moon", on: luneNow(v) })));
+  const present = PHASE_UI.Soleil;
+  const absent = PHASE_UI.Lune;
+  list.push(ids.soleil ? numberTile(ids.soleil, "sun", present.tile, "sun", soleilNow) : infoTile("sun", present.tile, (v) => ({ value: `${temp1(v.heating.soleil)}°`, sub: soleilNow(v) ? "En cours" : "", tone: "sun", on: soleilNow(v) })));
+  list.push(ids.lune ? numberTile(ids.lune, "moon", absent.tile, "moon", luneNow) : infoTile("moon", absent.tile, (v) => ({ value: `${temp1(v.heating.lune)}°`, sub: luneNow(v) ? "En cours" : "", tone: "moon", on: luneNow(v) })));
   if (!withPlage) {
     const day = infoTile("calendar", "Jour travaillé", (v) => ({ value: v.heating.workday ? "Oui" : "Non", sub: v.heating.planning ? "Planning actif" : "Planning coupé", tone: "green" }));
     day.el.classList.add("wide");
@@ -1683,7 +1695,7 @@ function buildPieces(view) {
 
 function buildChauffage(view) {
   section("Salon", 2, [heatingBlock(true)], "hero");
-  section("Soleil et Lune", 1, planningTiles(view, true));
+  section("Présent et absent", 1, planningTiles(view, true));
   const climateId = view.heating.ids?.climate;
   const device = [...devices.values()].find((d) => d.primary?.entity_id === climateId);
   const skip = new Set(Object.values(view.heating.ids || {}));
@@ -2400,8 +2412,8 @@ function homeSummary(view) {
   if (!heat) return view.config?.location || "Maison";
   if (heat.mode === "off") return "Chauffage arrêté";
   if (heat.action === "heating" || heat.action === "preheating") return "Le salon chauffe";
-  if (heat.phase === "Lune") return "Confort de nuit";
-  if (heat.phase === "Soleil") return "Confort de jour";
+  if (heat.phase === "Lune") return phaseUi("Lune").summary;
+  if (heat.phase === "Soleil") return phaseUi("Soleil").summary;
   return view.config?.location || "Maison";
 }
 

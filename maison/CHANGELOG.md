@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.6
+
+- Chauffage : « Soleil » devient « Présent » (à la maison, chauffage max) et « Lune » devient « Absent » (hors de la maison, chauffage min).
+
 ## 1.3.5
 
 - Robot : débit d’eau, cycles et parcours de nettoyage (app Roborock) rattachés même s’ils sont orphelins dans HA, affichés dans l’ordre de l’app, et commandables.
