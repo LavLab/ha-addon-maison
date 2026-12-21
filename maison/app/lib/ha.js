@@ -221,6 +221,7 @@ export class HaClient {
     this.pingTimer = null;
     this.pollTimer = null;
     this.historyTimer = null;
+    this.vacuumAreasTimer = null;
     this.msgId = 1;
     this.readyPromise = new Promise((resolve) => {
       this.markReady = resolve;
@@ -250,6 +251,11 @@ export class HaClient {
       if (this.stopped || this.fatal) return;
       this.history().catch(() => {});
     }, 10 * 60 * 1000);
+    // Zones associées au robot (area_mapping) : souvent changées dans HA sans event.
+    this.vacuumAreasTimer = setInterval(() => {
+      if (this.stopped || this.fatal || !this.ws) return;
+      this.requestVacuumAreas(this.ws);
+    }, 20_000);
   }
 
   stop() {
@@ -258,6 +264,7 @@ export class HaClient {
     clearInterval(this.pingTimer);
     clearInterval(this.pollTimer);
     clearInterval(this.historyTimer);
+    clearInterval(this.vacuumAreasTimer);
     clearInterval(this.registryTimer);
     if (this.ws) {
       this.ws.close();
@@ -436,8 +443,13 @@ export class HaClient {
       this.registryPending.set(id, part);
       ws.send(JSON.stringify({ id, type }));
     }
+    this.requestVacuumAreas(ws);
+  }
+
+  /** Relit options.vacuum.area_mapping (association segments → zones HA). */
+  requestVacuumAreas(ws) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
     this.vacuumPending.clear();
-    this.vacuumAreas = new Map();
     for (const entityId of this.states.keys()) {
       if (!entityId.startsWith("vacuum.")) continue;
       const id = this.msgId++;

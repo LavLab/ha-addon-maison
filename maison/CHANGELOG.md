@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.20
+
+- Robot : les pièces associées dans HA apparaissent sous ~20 s (plus besoin d’attendre 10 min).
+
 ## 1.3.19
 
 - Robot : message plus clair si HA n’a aucun segment de carte (ex. Q10) pour le nettoyage par pièce.
