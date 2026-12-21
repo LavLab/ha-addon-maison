@@ -639,8 +639,9 @@ button.tile:hover, .tile.is-pressable:hover { background: var(--card-2); }
 
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field.center { align-items: center; }
-.field-head { display: flex; justify-content: space-between; width: 100%; color: var(--muted); font-size: 0.95rem; }
+.field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; color: var(--muted); font-size: 0.95rem; }
 .field-value { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.field-current { color: var(--blue); font-weight: 600; }
 .range {
   --p: 50%;
   --track: linear-gradient(90deg, var(--sun) var(--p), rgba(255, 255, 255, 0.1) var(--p));

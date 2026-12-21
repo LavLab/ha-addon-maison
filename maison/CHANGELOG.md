@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.3
+
+- Robot : débit d’eau serpillière aligné sur l’app Roborock (libellés Faible / Moyen / Élevé, valeur courante affichée, ordre mode → aspiration → eau).
+
 ## 1.3.2
 
 - Tuiles TV : plus d’interrupteur On/Off sur la tuile ; allumer / éteindre uniquement dans la popup.

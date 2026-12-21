@@ -1,6 +1,6 @@
 import { CLIMATE_ID, LUNE_ID, OVEN_POWER_ID, PHASE_ID, SCRIPT_ID, SOLEIL_ID, WORKDAY_ID, thermostatLimits } from "./catalog.js";
 import { ALLOWED, SENSITIVE, numberLimits, supports } from "./commands.js";
-import { frenchName, labels, titleCase } from "./labels.js";
+import { frenchName, isWaterFlowSetting, labels, titleCase, vacuumPersonalLabel } from "./labels.js";
 import { cleanText, numState, roundTo } from "./text.js";
 
 const CONTROL = new Set(Object.keys(ALLOWED));
@@ -359,6 +359,13 @@ export function discover(states, { registry = null, exclude = () => false, vacuu
         mode: mode?.entity_id || null,
         mop: personal.map((x) => x.entity_id),
       };
+      // Libellés comme dans l'app Roborock (Débit d'eau · Élevé, etc.).
+      for (const setting of personal) {
+        setting.name = vacuumPersonalLabel(setting.entity_id, setting.name);
+        if (isWaterFlowSetting(setting.entity_id, setting.name) && Array.isArray(setting.options)) {
+          setting.options = setting.options.map((o) => ({ value: o.value, label: labels.waterFlow(o.value) }));
+        }
+      }
     }
 
     let battery = primaryControl?.battery ?? null;

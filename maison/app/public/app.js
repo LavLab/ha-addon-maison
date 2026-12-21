@@ -1058,7 +1058,11 @@ function rangeControl(label, opts) {
 
 function chipsControl(label, opts) {
   const wrap = h("div", "field");
-  wrap.appendChild(h("div", "field-head", label));
+  const head = h("div", "field-head");
+  const name = h("span", "", label);
+  const current = h("span", "field-value field-current", "");
+  head.append(name, current);
+  wrap.appendChild(head);
   const row = h("div", "chips");
   wrap.appendChild(row);
   let built = "";
@@ -1067,7 +1071,7 @@ function chipsControl(label, opts) {
     el: wrap,
     update(ctrl) {
       const list = opts.options(ctrl);
-      const sig = list.map((o) => o.value).join("|");
+      const sig = list.map((o) => `${o.value}:${o.label}`).join("|");
       if (sig !== built) {
         built = sig;
         row.replaceChildren();
@@ -1080,6 +1084,9 @@ function chipsControl(label, opts) {
         }
       }
       const now = opts.current(ctrl);
+      const selected = list.find((o) => o.value === now);
+      setText(current, selected?.label || "");
+      current.hidden = !selected?.label;
       for (const [v, b] of buttons) {
         b.setAttribute("aria-pressed", v === now ? "true" : "false");
         b.disabled = !ctrl.available || busy.has(ctrl.entity_id);
@@ -1446,16 +1453,19 @@ function buildSheet() {
     body.appendChild(note);
   }
 
-  if (primary && !primary.readOnly) {
-    for (const part of primaryControls(primary, { quick })) {
-      body.appendChild(part.el);
-      sheet.parts.push(part);
-    }
-  }
-
-  // Personnalisation robot (mode / serpillière / débit d’eau…) : reste dans la popup.
   const personalIds = new Set();
-  if (device?.primary?.domain === "vacuum") {
+  if (device?.primary?.domain === "vacuum" && primary && !primary.readOnly) {
+    // Ordre façon app Roborock : actions → mode → aspiration → débit d'eau / cycles / parcours.
+    const id = primary.entity_id;
+    const send = (service, data, opts) => command(ctrlOf(id), service, data, opts);
+    const actions = actionsControl([
+      { id, label: "Démarrer", icon: "play", visible: (c) => c.can.start, active: (c) => c.state === "cleaning", run: () => send("start", {}, { patch: { state: "cleaning", label: "En nettoyage" } }) },
+      { id, label: "Pause", icon: "pause", visible: (c) => c.can.pause, active: (c) => c.state === "paused", run: () => send("pause", {}, { patch: { state: "paused", label: "En pause" } }) },
+      { id, label: "Retour à la base", icon: "dock", visible: (c) => c.can.home, active: (c) => c.state === "returning", run: () => send("return_to_base", {}, { patch: { state: "returning", label: "Retour à la base" } }) },
+    ]);
+    body.appendChild(actions.el);
+    sheet.parts.push({ ...actions, id });
+
     const roles = device.roles || { mode: null, mop: [] };
     if (roles.mode) {
       const part = modeControl(roles.mode, "Mode de nettoyage");
@@ -1463,17 +1473,27 @@ function buildSheet() {
       sheet.parts.push({ ...part, id: roles.mode });
       personalIds.add(roles.mode);
     }
-    const mopSettings = (roles.mop || []).map((mopId) => device.settings.find((x) => x.entity_id === mopId)).filter(Boolean);
-    if (mopSettings.length) {
-      const group = h("section", "sheet-group");
-      group.appendChild(h("h3", "", "Serpillière"));
-      for (const setting of mopSettings) {
-        const row = settingRow(setting);
-        group.appendChild(row.el);
-        sheet.parts.push(row);
-        personalIds.add(setting.entity_id);
-      }
-      body.appendChild(group);
+    if (primary.can?.fan) {
+      const fan = chipsControl("Puissance d'aspiration", {
+        options: (c) => c.fanSpeeds,
+        current: (c) => c.fanSpeed,
+        send: (v) => send("set_fan_speed", { fan_speed: v }, { patch: { fanSpeed: v } }),
+      });
+      body.appendChild(fan.el);
+      sheet.parts.push({ ...fan, id });
+    }
+    for (const mopId of roles.mop || []) {
+      const setting = device.settings.find((x) => x.entity_id === mopId);
+      if (!setting) continue;
+      const row = settingRow(setting);
+      body.appendChild(row.el);
+      sheet.parts.push(row);
+      personalIds.add(setting.entity_id);
+    }
+  } else if (primary && !primary.readOnly) {
+    for (const part of primaryControls(primary, { quick })) {
+      body.appendChild(part.el);
+      sheet.parts.push(part);
     }
   }
 

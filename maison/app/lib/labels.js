@@ -85,6 +85,7 @@ const VACUUM_MODE = {
   smart: "Intelligent",
   smart_mode: "Intelligent",
   custom: "Personnalisé",
+  customized: "Personnalisé",
   quiet: "Silencieux",
   silent: "Silencieux",
   gentle: "Doux",
@@ -101,7 +102,34 @@ const VACUUM_MODE = {
   high: "Fort",
   intense: "Intense",
   deep: "Profond",
+  deep_plus: "Profond+",
   fast: "Rapide",
+  mild: "Faible",
+  slight: "Léger",
+  min: "Min",
+  extreme: "Max",
+  once: "Une fois",
+  twice: "Deux fois",
+  "1": "×1",
+  "2": "×2",
+};
+
+/** Débit d'eau serpillière — libellés comme dans l'app Roborock. */
+const WATER_FLOW = {
+  off: "Arrêt",
+  min: "Min",
+  slight: "Léger",
+  mild: "Faible",
+  low: "Faible",
+  medium: "Moyen",
+  moderate: "Moyen",
+  standard: "Moyen",
+  high: "Élevé",
+  intense: "Élevé",
+  max: "Max",
+  extreme: "Max",
+  custom: "Personnalisé",
+  custom_water_flow: "Personnalisé",
 };
 
 const OVEN_PROGRAM = {
@@ -182,11 +210,31 @@ const WORDS = {
   "workday sensor fr": "Jour travaillé",
   "action cvc": "Activité",
   "plage chauffage": "Plage en cours",
+  "mop intensity": "Débit d'eau",
+  "mop mode": "Parcours de nettoyage",
+  "water flow": "Débit d'eau",
+  "water box mode": "Débit d'eau",
+  "clean count": "Cycles",
+  "cleaning count": "Cycles",
 };
 
 export function frenchName(name) {
   if (typeof name !== "string") return name;
   return WORDS[name.trim().toLowerCase()] || name;
+}
+
+/** Titre lisible des réglages robot (comme dans l'app Roborock). */
+export function vacuumPersonalLabel(entityId, name) {
+  const hay = `${entityId || ""} ${name || ""}`.toLowerCase();
+  if (/mop_intensity|water_box|water_flow|water_level|intensit|d[eé]bit.*eau|eau.*serpill|serpill.*eau/.test(hay)) return "Débit d'eau";
+  if (/mop_mode|parcours|mop_route|pr[eé]f[eé]rence.*parcours|route.*nettoyage/.test(hay)) return "Parcours de nettoyage";
+  if (/clean_count|cleaning_count|cycle|nombre.*passage|\bpassages\b/.test(hay)) return "Cycles";
+  return frenchName(name) || name || "Réglage";
+}
+
+export function isWaterFlowSetting(entityId, name) {
+  const hay = `${entityId || ""} ${name || ""}`.toLowerCase();
+  return /mop_intensity|water_box|water_flow|water_level|intensit|d[eé]bit.*eau|eau.*serpill|serpill.*eau/.test(hay);
 }
 
 export function labelOf(map, value, fallback) {
@@ -213,6 +261,7 @@ export const labels = {
   vacuum: (v) => labelOf(VACUUM, v),
   vacuumStatus: (v) => labelOf(VACUUM_STATUS, v, null),
   vacuumMode: (v) => labelOf(VACUUM_MODE, v, "—"),
+  waterFlow: (v) => labelOf(WATER_FLOW, v, labelOf(OPTION, v)),
   program: (v) => labelOf(OVEN_PROGRAM, v, "—"),
   option: (v) => labelOf(OPTION, v),
   enumValue: (v) => labelOf(ENUM_FR, v, labelOf(OPTION, v)),
