@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2
+
+- Tuiles TV : plus d’interrupteur On/Off sur la tuile ; allumer / éteindre uniquement dans la popup.
+
 ## 1.3.1
 
 - Popup robot : paramètres serpillière (intensité, route, débit…) correctement rattachés via le registre HA complet, et affichés dans la personnalisation.

@@ -613,7 +613,7 @@ function hasSheet(device) {
 function tapOf(ctrl, openSheet, setting = false) {
   if (!ctrl) return openSheet;
   if (TOGGLES.has(ctrl.domain)) return () => toggle(ctrlOf(ctrl.entity_id), setting);
-  if (ctrl.domain === "media_player" && ctrl.can?.on && ctrl.can?.off) return () => toggle(ctrlOf(ctrl.entity_id));
+  // TV : pas d’allumage sur la tuile — uniquement via la popup (⋯).
   if (["scene", "script", "button", "input_button"].includes(ctrl.domain)) return () => runAction(ctrlOf(ctrl.entity_id));
   return openSheet;
 }
@@ -623,7 +623,8 @@ function hint(ctrl, setting = false) {
   if (!ctrl.available) return "Indisponible";
   if (isArmed(ctrl.entity_id)) return "Toucher encore pour confirmer";
   if (setting && TOGGLES.has(ctrl.domain)) return ctrl.on ? "Toucher pour désactiver" : "Toucher pour activer";
-  if (TOGGLES.has(ctrl.domain) || (ctrl.domain === "media_player" && ctrl.can?.on && ctrl.can?.off)) return ctrl.on ? "Toucher pour éteindre" : "Toucher pour allumer";
+  if (TOGGLES.has(ctrl.domain)) return ctrl.on ? "Toucher pour éteindre" : "Toucher pour allumer";
+  if (ctrl.domain === "media_player") return "Toucher pour régler";
   if (["scene", "script", "button", "input_button"].includes(ctrl.domain)) return "Toucher pour lancer";
   if (ctrl.domain === "select" || ctrl.domain === "input_select") return "Toucher pour choisir";
   return "Toucher pour régler";
@@ -711,7 +712,7 @@ function deviceTile(device) {
     onTap: tap,
     onLong: sheetable ? open : null,
     onMore: sheetable && tap !== open ? open : null,
-    toggle: live && ctrl && (TOGGLES.has(ctrl.domain) || (ctrl.domain === "media_player" && ctrl.can?.on && ctrl.can?.off)),
+    toggle: live && ctrl && TOGGLES.has(ctrl.domain),
     bar: device.kind === "oven" || ctrl?.domain === "vacuum",
   });
   t.el.dataset.kind = device.kind;
