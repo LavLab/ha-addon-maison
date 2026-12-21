@@ -131,6 +131,30 @@ const ICONS = {
     ["path", { d: "M4.5 16.5a8 8 0 1 1 15 0" }],
     ["path", { d: "M12 12.5l3.5-3.5" }],
   ],
+  drops: [
+    ["path", { d: "M8 5.2c1.6 1.9 2.9 3.5 2.9 5.1a2.9 2.9 0 0 1-5.8 0c0-1.6 1.3-3.2 2.9-5.1z" }],
+    ["path", { d: "M16 9.2c1.6 1.9 2.9 3.5 2.9 5.1a2.9 2.9 0 0 1-5.8 0c0-1.6 1.3-3.2 2.9-5.1z" }],
+  ],
+  cycle1: [
+    ["circle", { cx: "12", cy: "12", r: "7.2" }],
+    ["circle", { cx: "12", cy: "12", r: "2.2", fill: "currentColor", stroke: "none" }],
+  ],
+  cycle2: [
+    ["circle", { cx: "8.5", cy: "12", r: "4.2" }],
+    ["circle", { cx: "15.5", cy: "12", r: "4.2" }],
+  ],
+  cycle3: [
+    ["circle", { cx: "7", cy: "12", r: "3.4" }],
+    ["circle", { cx: "12", cy: "12", r: "3.4" }],
+    ["circle", { cx: "17", cy: "12", r: "3.4" }],
+  ],
+  path_fast: [
+    ["path", { d: "M4 8h10M4 12h14M4 16h8" }],
+    ["path", { d: "M16 7l4 5-4 5" }],
+  ],
+  path_fine: [
+    ["path", { d: "M5 7h14M5 10h14M5 13h14M5 16h14" }],
+  ],
 };
 
 const DOMAIN_ICON = {
@@ -1329,7 +1353,7 @@ function primaryControls(ctrl, { quick = false } = {}) {
     }
     out.push(actionsControl(quickActions));
     // Puissance d'aspiration = personnalisation (reste dans la popup).
-    if (ctrl.can?.fan) out.push(chipsControl("Puissance d'aspiration", { options: (c) => c.fanSpeeds, current: (c) => c.fanSpeed, send: (v) => send("set_fan_speed", { fan_speed: v }, { patch: { fanSpeed: v } }) }));
+    if (ctrl.can?.fan) out.push(fanChoiceControl(id));
   }
   if (d === "cover") {
     out.push(
@@ -1484,20 +1508,16 @@ function buildSheet() {
       personalIds.add(roles.mode);
     }
     if (primary.can?.fan) {
-      const fan = chipsControl("Puissance d'aspiration", {
-        options: (c) => c.fanSpeeds,
-        current: (c) => c.fanSpeed,
-        send: (v) => send("set_fan_speed", { fan_speed: v }, { patch: { fanSpeed: v } }),
-      });
+      const fan = fanChoiceControl(id);
       body.appendChild(fan.el);
       sheet.parts.push({ ...fan, id });
     }
     for (const mopId of roles.mop || []) {
       const setting = device.settings.find((x) => x.entity_id === mopId);
       if (!setting) continue;
-      const row = settingRow(setting);
+      const row = mopSettingControl(setting);
       body.appendChild(row.el);
-      sheet.parts.push(row);
+      sheet.parts.push({ ...row, id: setting.entity_id });
       personalIds.add(setting.entity_id);
     }
     const mopHint = mopAvailabilityNote(device);
@@ -1797,7 +1817,98 @@ function headRow(glyph, name) {
 
 const MODE_ICON = { vacuum: "wind", vac: "wind", mop: "drop", vac_and_mop: "both", vacuum_and_mop: "both", mop_after_vacuum: "both" };
 
-function modeControl(id, label) {
+const FAN_ICON = {
+  off: "power",
+  quiet: "volume",
+  balanced: "fan",
+  turbo: "wind",
+  max: "gauge",
+  max_plus: "sparkle",
+};
+
+const WATER_ICON = {
+  off: "power",
+  arrêt: "power",
+  arret: "power",
+  min: "drop",
+  slight: "drop",
+  mild: "drop",
+  low: "drop",
+  faible: "drop",
+  léger: "drop",
+  leger: "drop",
+  medium: "drops",
+  moderate: "drops",
+  standard: "drops",
+  moyen: "drops",
+  high: "drops",
+  intense: "drops",
+  max: "drops",
+  élevé: "drops",
+  eleve: "drops",
+};
+
+const CYCLE_ICON = {
+  "1": "cycle1",
+  once: "cycle1",
+  one: "cycle1",
+  "×1": "cycle1",
+  x1: "cycle1",
+  "2": "cycle2",
+  twice: "cycle2",
+  two: "cycle2",
+  "×2": "cycle2",
+  x2: "cycle2",
+  "3": "cycle3",
+  three_times: "cycle3",
+  "×3": "cycle3",
+  x3: "cycle3",
+};
+
+const ROUTE_ICON = {
+  fast: "path_fast",
+  rapide: "path_fast",
+  daily: "vacuum",
+  standard: "vacuum",
+  "équilibré": "vacuum",
+  equilibre: "vacuum",
+  fine: "path_fine",
+  deep: "path_fine",
+  profond: "path_fine",
+  deep_plus: "sparkle",
+  "profond+": "sparkle",
+  custom: "tune",
+  smart_mode: "sparkle",
+  intelligent: "sparkle",
+};
+
+function choiceIcon(value, map, fallback = "tune") {
+  const key = String(value ?? "").trim().toLowerCase();
+  return map[key] || map[String(value ?? "").trim()] || fallback;
+}
+
+function vacuumSelectIcon(setting, value) {
+  const v = String(value ?? "").trim().toLowerCase();
+  if (MODE_ICON[v]) return MODE_ICON[v];
+  const hay = `${setting?.entity_id || ""} ${setting?.name || ""}`.toLowerCase();
+  if (/maison_q10_water|mop_intensity|water_box|water_flow|water_level|intensit|d[eé]bit/.test(hay)) {
+    return choiceIcon(value, WATER_ICON, "drop");
+  }
+  if (/maison_q10_cycles|cleaning_cycles|cycles_de_nettoyage|clean_count|\bcycles\b/.test(hay)) {
+    return choiceIcon(value, CYCLE_ICON, "refresh");
+  }
+  if (/maison_q10_route|mop_mode|mop_route|cleaning_route|parcours|mode_de_la_serpill/.test(hay)) {
+    return choiceIcon(value, ROUTE_ICON, "map");
+  }
+  const opts = (setting?.options || []).map((o) => String(typeof o === "string" ? o : o?.value ?? "").toLowerCase());
+  if (opts.some((o) => WATER_ICON[o])) return choiceIcon(value, WATER_ICON, "drop");
+  if (opts.some((o) => CYCLE_ICON[o])) return choiceIcon(value, CYCLE_ICON, "refresh");
+  if (opts.some((o) => ROUTE_ICON[o])) return choiceIcon(value, ROUTE_ICON, "map");
+  return "tune";
+}
+
+/** Boutons icône + label (comme le mode aspirateur / serpillière). */
+function choiceControl(label, opts) {
   const wrap = h("div", "field");
   wrap.appendChild(h("div", "field-head", label));
   const row = h("div", "mode-row");
@@ -1807,25 +1918,58 @@ function modeControl(id, label) {
   return {
     el: wrap,
     update(ctrl) {
-      const list = ctrl.options || [];
-      const sig = list.map((o) => o.value).join("|");
+      const list = opts.options(ctrl) || [];
+      const sig = list.map((o) => `${o.value}:${o.label}:${opts.iconOf?.(o.value) || ""}`).join("|");
       if (sig !== built) {
         built = sig;
         row.replaceChildren();
         buttons.clear();
         for (const o of list) {
-          const b = button("mode-btn", o.label, MODE_ICON[o.value] || "tune");
-          b.addEventListener("click", () => command(ctrlOf(id), "select_option", { option: o.value }, { patch: { state: o.value } }));
+          const b = button("mode-btn", o.label, opts.iconOf?.(o.value) || "tune");
+          b.addEventListener("click", () => opts.send(o.value));
           buttons.set(o.value, b);
           row.appendChild(b);
         }
       }
+      const now = opts.current(ctrl);
+      const busyId = opts.busyId?.(ctrl) || ctrl?.entity_id;
       for (const [v, b] of buttons) {
-        b.setAttribute("aria-pressed", v === ctrl.state ? "true" : "false");
-        b.disabled = !ctrl.available || busy.has(id) || !interactive();
+        b.setAttribute("aria-pressed", v === now ? "true" : "false");
+        b.disabled = !ctrl?.available || busy.has(busyId) || !interactive();
       }
     },
   };
+}
+
+function modeControl(id, label) {
+  return choiceControl(label, {
+    options: (c) => c.options || [],
+    current: (c) => c.state,
+    busyId: () => id,
+    iconOf: (value) => choiceIcon(value, MODE_ICON, "tune"),
+    send: (option) => command(ctrlOf(id), "select_option", { option }, { patch: { state: option } }),
+  });
+}
+
+function mopSettingControl(setting) {
+  const id = setting.entity_id;
+  return choiceControl(setting.name, {
+    options: (c) => c.options || setting.options || [],
+    current: (c) => c.state,
+    busyId: () => id,
+    iconOf: (value) => vacuumSelectIcon(setting, value),
+    send: (option) => command(ctrlOf(id), "select_option", { option }, { patch: { state: option } }),
+  });
+}
+
+function fanChoiceControl(vacuumId) {
+  return choiceControl("Puissance d'aspiration", {
+    options: (c) => c.fanSpeeds || [],
+    current: (c) => c.fanSpeed,
+    busyId: () => vacuumId,
+    iconOf: (value) => choiceIcon(value, FAN_ICON, "fan"),
+    send: (v) => command(ctrlOf(vacuumId), "set_fan_speed", { fan_speed: v }, { patch: { fanSpeed: v } }),
+  });
 }
 
 function robotHero(devId) {
@@ -1975,13 +2119,12 @@ function buildRobot(view) {
   const roles = dev.roles || { mode: null, mop: [] };
   if (roles.mode) cleaning.push(bound(modeControl(roles.mode, "Mode de nettoyage"), roles.mode));
   if (dev.primary.can?.fan) {
-    cleaning.push(bound(chipsControl("Puissance d'aspiration", { options: (c) => c.fanSpeeds, current: (c) => c.fanSpeed, send: (v) => command(ctrlOf(id), "set_fan_speed", { fan_speed: v }, { patch: { fanSpeed: v } }) }), id));
+    cleaning.push(bound(fanChoiceControl(id), id));
   }
   for (const mopId of roles.mop) {
     const setting = dev.settings.find((x) => x.entity_id === mopId);
     if (!setting) continue;
-    const row = settingRow(setting);
-    cleaning.push(bound(row, setting.entity_id));
+    cleaning.push(bound(mopSettingControl(setting), setting.entity_id));
   }
   if (!roles.mode && !roles.mop.length) cleaning.push(note("Le choix aspirateur ou serpillière n'est pas exposé par Home Assistant pour ce robot."));
   const mopHint = mopAvailabilityNote(dev);

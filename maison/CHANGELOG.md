@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.10
+
+- Robot : aspiration, débit d’eau, cycles et parcours en boutons icône + label (comme le mode de nettoyage), plus de pilules.
+
 ## 1.3.9
 
 - Robot Q10 : débit d’eau / cycles / parcours vraiment appliqués (params via `dpCommon` — les entiers seuls étaient ignorés par HA).
