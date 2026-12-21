@@ -831,9 +831,8 @@ function dial() {
   const center = h("div", "dial-center");
   const cap = h("p", "dial-cap", "Ambiante");
   const big = h("p", "dial-big", "—");
-  const set = h("p", "dial-set", "");
   const chip = h("p", "chip", "");
-  center.append(cap, big, set, chip);
+  center.append(cap, big, chip);
   box.append(svg, center);
   el.appendChild(box);
 
@@ -870,7 +869,6 @@ function dial() {
       box.dataset.tone = heat.mode === "off" ? "off" : heating ? "hot" : heat.phase === "Soleil" ? "sun" : "moon";
       setText(cap, heat.ambientIllustrative ? "Ambiante illustrée" : "Ambiante · Salon");
       setText(big, `${temp1(ambient)}°`);
-      setText(set, `Consigne ${temp1(shown)}°`);
       setText(chip, heat.mode === "off" ? "Arrêt" : heat.actionLabel || "—");
       chip.dataset.tone = heating ? "hot" : "";
       if (st) {
@@ -2286,6 +2284,17 @@ function build(view) {
 
 /* ---------- rendu ---------- */
 
+/** Sous-titre d’accueil : phrase simple, sans donnée technique. */
+function homeSummary(view) {
+  const heat = view.heating;
+  if (!heat) return view.config?.location || "Maison";
+  if (heat.mode === "off") return "Chauffage arrêté";
+  if (heat.action === "heating" || heat.action === "preheating") return "Le salon chauffe";
+  if (heat.phase === "Lune") return "Confort de nuit";
+  if (heat.phase === "Soleil") return "Confort de jour";
+  return view.config?.location || "Maison";
+}
+
 function paintStatus(view) {
   const map = {
     demo: ["Exemple", "demo"],
@@ -2334,7 +2343,7 @@ function paint(view) {
   } else {
     banner.hidden = true;
   }
-  $("summary").textContent = `${heat.phase ? `Plage ${heat.phase}` : "Maison"} · ${temp1(heat.ambient)}° au salon`;
+  $("summary").textContent = homeSummary(view);
   buildNav(view);
   build(view);
   for (const part of parts) part.update(view);

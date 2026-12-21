@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.4
+
+- Accueil : sous « Bonjour », phrase simple (ex. « Confort de nuit ») à la place de « Plage Lune · 19,1°… ».
+- Cadran : plus de « Consigne …° » au centre ; les boutons − / + suffisent.
+
 ## 1.2.3
 
 - Après une mise à jour, l’interface recharge bien le nouveau JS/CSS (plus de vieux cache navigateur).
