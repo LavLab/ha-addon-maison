@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.14
+
+- Onglet robot : Nettoyage sous le bloc principal à gauche ; carte à droite.
+
 ## 1.3.13
 
 - Onglet robot : Réglages à côté du bloc principal ; Nettoyage placé en dessous.
