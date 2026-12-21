@@ -1,8 +1,12 @@
 # Changelog
 
+## 1.2.8
+
+- Popup robot : garde la personnalisation (mode de nettoyage, puissance d’aspiration). Voyant, NPD, « où es-tu ? », infos… restent dans l’onglet dédié.
+
 ## 1.2.7
 
-- Popup de réglages : actions rapides seulement (ex. robot : démarrer / pause / retour). Voyant, NPD, puissance, couleur, infos… restent dans l’onglet dédié (Robot, Lumière, Cuisine, Chauffage), avec un lien « Réglages avancés ».
+- Popup de réglages : actions rapides + lien « Réglages avancés » vers l’onglet dédié (Robot, Lumière, Cuisine, Chauffage).
 
 ## 1.2.6
 

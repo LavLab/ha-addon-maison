@@ -1254,25 +1254,24 @@ function primaryControls(ctrl, { quick = false } = {}) {
   const send = (service, data, opts) => command(ctrlOf(id), service, data, opts);
   if (TOGGLES.has(d) || (d === "media_player" && ctrl.can?.on && ctrl.can?.off)) out.push(powerControl(id));
   if (d === "light") {
+    // Personnalisation (popup + onglet) : luminosité, blanc, couleur.
     if (ctrl.dimmable) {
       out.push(rangeControl("Luminosité", { min: 1, max: 100, step: 1, get: (c) => (c.on ? c.brightness ?? 100 : 0), format: (v) => `${v} %`, send: (v) => send("turn_on", { brightness_pct: v }, { patch: { on: true, state: "on", brightness: v, label: "Allumée" } }) }));
     }
-    if (!quick) {
-      if (ctrl.colorTemp) {
-        out.push(
-          rangeControl("Blanc chaud ↔ froid", {
-            min: ctrl.minKelvin,
-            max: ctrl.maxKelvin,
-            step: 50,
-            gradient: "linear-gradient(90deg, #ffb35c, #fff4e5, #cfe3ff)",
-            get: (c) => c.kelvin ?? Math.round((c.minKelvin + c.maxKelvin) / 2),
-            format: (v) => (v < 3300 ? "Chaud" : v < 5000 ? "Neutre" : "Froid"),
-            send: (v) => send("turn_on", { color_temp_kelvin: v }, { patch: { on: true, state: "on", kelvin: v, label: "Allumée" } }),
-          }),
-        );
-      }
-      if (ctrl.color) out.push(colorControl(id));
+    if (ctrl.colorTemp) {
+      out.push(
+        rangeControl("Blanc chaud ↔ froid", {
+          min: ctrl.minKelvin,
+          max: ctrl.maxKelvin,
+          step: 50,
+          gradient: "linear-gradient(90deg, #ffb35c, #fff4e5, #cfe3ff)",
+          get: (c) => c.kelvin ?? Math.round((c.minKelvin + c.maxKelvin) / 2),
+          format: (v) => (v < 3300 ? "Chaud" : v < 5000 ? "Neutre" : "Froid"),
+          send: (v) => send("turn_on", { color_temp_kelvin: v }, { patch: { on: true, state: "on", kelvin: v, label: "Allumée" } }),
+        }),
+      );
     }
+    if (ctrl.color) out.push(colorControl(id));
   }
   if (d === "fan") {
     if (ctrl.can?.speed) out.push(rangeControl("Vitesse", { min: 0, max: 100, step: 1, get: (c) => c.percentage ?? 0, format: (v) => `${v} %`, send: (v) => send("set_percentage", { percentage: v }, { patch: { percentage: v } }) }));
@@ -1306,11 +1305,13 @@ function primaryControls(ctrl, { quick = false } = {}) {
       { id, label: "Pause", icon: "pause", visible: (c) => c.can.pause, active: (c) => c.state === "paused", run: () => send("pause", {}, { patch: { state: "paused", label: "En pause" } }) },
       { id, label: "Retour à la base", icon: "dock", visible: (c) => c.can.home, active: (c) => c.state === "returning", run: () => send("return_to_base", {}, { patch: { state: "returning", label: "Retour à la base" } }) },
     ];
+    // « Où es-tu ? » = avancé → onglet dédié seulement.
     if (!quick) {
       quickActions.push({ id, label: "Où es-tu ?", icon: "locate", visible: (c) => c.can.locate, run: () => send("locate", {}, { done: "Le robot sonne." }) });
     }
     out.push(actionsControl(quickActions));
-    if (!quick && ctrl.can?.fan) out.push(chipsControl("Puissance", { options: (c) => c.fanSpeeds, current: (c) => c.fanSpeed, send: (v) => send("set_fan_speed", { fan_speed: v }, { patch: { fanSpeed: v } }) }));
+    // Puissance d'aspiration = personnalisation (reste dans la popup).
+    if (ctrl.can?.fan) out.push(chipsControl("Puissance d'aspiration", { options: (c) => c.fanSpeeds, current: (c) => c.fanSpeed, send: (v) => send("set_fan_speed", { fan_speed: v }, { patch: { fanSpeed: v } }) }));
   }
   if (d === "cover") {
     out.push(
@@ -1380,7 +1381,18 @@ function sheetSig(key) {
   if (key.deviceId) {
     const d = devices.get(key.deviceId);
     if (!d) return "";
-    return JSON.stringify([d.primary?.entity_id, d.primary?.can, d.primary?.dimmable, d.primary?.colorTemp, d.primary?.color, d.primary?.sources?.length, d.settings.map((x) => [x.entity_id, x.readOnly, x.options?.length]), d.infos.length]);
+    return JSON.stringify([
+      d.primary?.entity_id,
+      d.primary?.can,
+      d.primary?.dimmable,
+      d.primary?.colorTemp,
+      d.primary?.color,
+      d.primary?.sources?.length,
+      d.primary?.fanSpeeds?.length,
+      d.roles,
+      d.settings.map((x) => [x.entity_id, x.readOnly, x.options?.length]),
+      d.infos.length,
+    ]);
   }
   const c = controls.get(key.entityId);
   return c ? JSON.stringify([c.entity_id, c.readOnly, c.options?.length]) : "";
@@ -1440,9 +1452,32 @@ function buildSheet() {
     }
   }
 
-  // Réglages / infos avancés : uniquement si pas d'onglet dédié (sinon → onglet Robot, Lumière…).
+  // Personnalisation robot (mode / serpillière) : reste dans la popup.
+  const personalIds = new Set();
+  if (device?.primary?.domain === "vacuum") {
+    const roles = device.roles || { mode: null, mop: [] };
+    if (roles.mode) {
+      const part = modeControl(roles.mode, "Mode de nettoyage");
+      body.appendChild(part.el);
+      sheet.parts.push({ ...part, id: roles.mode });
+      personalIds.add(roles.mode);
+    }
+    for (const mopId of roles.mop || []) {
+      const setting = device.settings.find((x) => x.entity_id === mopId);
+      const part = chipsControl(setting?.name || "Serpillière", {
+        options: (c) => c.options || [],
+        current: (c) => c.state,
+        send: (v) => command(ctrlOf(mopId), "select_option", { option: v }, { patch: { state: v } }),
+      });
+      body.appendChild(part.el);
+      sheet.parts.push({ ...part, id: mopId });
+      personalIds.add(mopId);
+    }
+  }
+
+  // Réglages / infos avancés (voyant, NPD, entretien…) : onglet dédié s'il existe.
+  const settings = (device ? device.settings : []).filter((s) => !personalIds.has(s.entity_id));
   if (!quick) {
-    const settings = device ? device.settings : [];
     if (settings.length) {
       const group = h("section", "sheet-group");
       group.appendChild(h("h3", "", "Réglages"));
