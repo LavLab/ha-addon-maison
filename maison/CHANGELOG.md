@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.13
+
+- Onglet robot : Réglages à côté du bloc principal ; Nettoyage placé en dessous.
+
 ## 1.3.12
 
 - Robot : changer de mode ne redimensionne plus la popup (les options masquées gardent leur place).

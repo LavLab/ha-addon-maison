@@ -2154,8 +2154,20 @@ function buildRobot(view) {
   const live = interactive();
   panel(null, 2, [robotHero(dev.id)], "hero");
 
-  const cleaning = [];
+  // Réglages à côté du bloc principal ; Nettoyage plus bas (sous la carte).
+  const used = new Set();
   const roles = dev.roles || { mode: null, mop: [] };
+  for (const mopId of roles.mop || []) used.add(mopId);
+  if (roles.mode) used.add(roles.mode);
+  const rows = dev.settings.filter((x) => !used.has(x.entity_id)).map((setting) => {
+    const row = settingRow(setting);
+    return bound(row, setting.entity_id);
+  });
+  if (rows.length && live) panel("Réglages", 1, rows);
+
+  panel("Carte et pièces", 2, [robotMap(dev.id)]);
+
+  const cleaning = [];
   if (roles.mode) cleaning.push(bound(modeControl(roles.mode, "Mode de nettoyage"), roles.mode));
   if (dev.primary.can?.fan) {
     cleaning.push(bound(fanChoiceControl(id, roles.mode), id));
@@ -2170,15 +2182,6 @@ function buildRobot(view) {
   if (mopHint) cleaning.push(note(mopHint));
   if (!dev.primary.can?.fan) cleaning.push(note("La puissance d'aspiration n'est pas réglable depuis Home Assistant."));
   if (live) panel("Nettoyage", 1, cleaning);
-
-  panel("Carte et pièces", 2, [robotMap(dev.id)]);
-
-  const used = new Set([roles.mode, ...roles.mop]);
-  const rows = dev.settings.filter((x) => !used.has(x.entity_id)).map((setting) => {
-    const row = settingRow(setting);
-    return bound(row, setting.entity_id);
-  });
-  if (rows.length && live) panel("Réglages", 1, rows);
 
   const wear = infoRows(() => devices.get(dev.id)?.maintenance || []);
   parts.push(wear);
