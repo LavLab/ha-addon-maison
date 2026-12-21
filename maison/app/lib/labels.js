@@ -151,6 +151,9 @@ const MOP_ROUTE = {
   deep_plus: "Profond+",
   custom: "Personnalisé",
   smart_mode: "Intelligent",
+  // Q10 (YXCleanLine)
+  daily: "Équilibré",
+  fine: "Profond",
   rapide: "Rapide",
   "équilibré": "Équilibré",
   equilibre: "Équilibré",
@@ -165,10 +168,12 @@ const MOP_ROUTE = {
 const CLEAN_CYCLES = {
   "1": "×1",
   "2": "×2",
-  once: "Une fois",
-  twice: "Deux fois",
-  one: "Une fois",
-  two: "Deux fois",
+  "3": "×3",
+  once: "×1",
+  twice: "×2",
+  three_times: "×3",
+  one: "×1",
+  two: "×2",
 };
 
 const OVEN_PROGRAM = {

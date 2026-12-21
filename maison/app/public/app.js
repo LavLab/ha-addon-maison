@@ -1766,6 +1766,7 @@ function mopAvailabilityNote(device) {
   const roles = device?.roles || {};
   const mop = roles.mop || [];
   const missing = roles.mopMissing || [];
+  if (roles.mopBridge === "q10") return null;
   if (mop.length) {
     if (!missing.length) return null;
     const names = missing.map((m) => m.name).filter(Boolean).join(", ");

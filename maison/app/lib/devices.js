@@ -10,6 +10,7 @@ import {
   vacuumPersonalLabel,
 } from "./labels.js";
 import { cleanText, numState, roundTo } from "./text.js";
+import { buildQ10MopBridge } from "./q10-mop.js";
 import {
   attachVacuumAccessories,
   classifyVacuumPersonalOptions,
@@ -258,7 +259,7 @@ export function infoOf(entity, name) {
  * Regroupe les entités en appareils et les appareils en pièces.
  * Zones et appareils du registre HA quand ils sont lisibles, sinon préfixes d'entity_id et groupes logiques.
  */
-export function discover(states, { registry = null, exclude = () => false, vacuumAreas = null, areaNames = null } = {}) {
+export function discover(states, { registry = null, exclude = () => false, vacuumAreas = null, areaNames = null, q10Prefs = null } = {}) {
   const names = registry?.areaNames?.size ? registry.areaNames : areaNames || new Map();
   const all = new Map();
   for (const entity of states instanceof Map ? states.values() : Object.values(states || {})) {
@@ -315,6 +316,7 @@ export function discover(states, { registry = null, exclude = () => false, vacuu
   const devices = [];
   const allowed = new Set();
   const images = new Set();
+  const q10States = new Map();
   const roomMeta = new Map();
   const areaOrder = registry?.areaNames ? [...registry.areaNames.keys()] : [];
 
@@ -388,10 +390,11 @@ export function discover(states, { registry = null, exclude = () => false, vacuu
             a.name.localeCompare(b.name, "fr"),
         );
       const present = new Set(personal.map((x) => x.entity_id));
+      const mopMissing = disabledVacuumPersonal(reg, primary.entity_id, present);
       roles = {
         mode: mode?.entity_id || null,
         mop: personal.map((x) => x.entity_id),
-        mopMissing: disabledVacuumPersonal(reg, primary.entity_id, present),
+        mopMissing,
       };
       // Libellés comme dans l'app Roborock (Débit d'eau · Moyen, Cycles · ×1, Parcours · Équilibré).
       for (const setting of personal) {
@@ -405,6 +408,20 @@ export function discover(states, { registry = null, exclude = () => false, vacuu
           setting.options = setting.options.map((o) => ({ value: o.value, label: labels.mopRoute(o.value) }));
         } else if (kind === "cycles" || isCleanCyclesSetting(setting.entity_id, rawName) || isCleanCyclesSetting(setting.entity_id, setting.name)) {
           setting.options = setting.options.map((o) => ({ value: o.value, label: labels.cleanCycles(o.value) }));
+        }
+      }
+      // Q10 : HA n'a pas les selects — pont Maison via vacuum.send_command.
+      if (!personal.length && !mopMissing.length && primary) {
+        const bridge = buildQ10MopBridge(primary, q10Prefs instanceof Map ? q10Prefs : new Map());
+        if (bridge) {
+          settings.push(...bridge.settings);
+          for (const setting of bridge.settings) {
+            allowed.add(setting.entity_id);
+            allowed.add(primary.entity_id);
+          }
+          for (const [id, state] of bridge.states) q10States.set(id, state);
+          roles.mop = bridge.mop;
+          roles.mopBridge = "q10";
         }
       }
     }
@@ -462,6 +479,7 @@ export function discover(states, { registry = null, exclude = () => false, vacuu
     images,
     devices,
     allowed,
+    q10States,
     heatingIds: { climate: pick(CLIMATE_ID), planning: pick(SCRIPT_ID), soleil: pick(SOLEIL_ID), lune: pick(LUNE_ID) },
     usesAreas: Boolean(registry?.areaNames?.size),
   };

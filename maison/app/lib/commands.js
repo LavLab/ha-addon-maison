@@ -1,4 +1,5 @@
 import { thermostatLimits } from "./catalog.js";
+import { parseQ10Select, resolveQ10SelectOption } from "./q10-mop.js";
 
 /**
  * Liste blanche des commandes. Le navigateur envoie { entity_id, service, data?, confirm? } ;
@@ -94,6 +95,14 @@ export function resolveCommand(body, ctx) {
   if (!match) return deny("Appareil inconnu.", 403);
   const domain = match[1];
   if (body.domain != null && body.domain !== domain) return deny("Commande refusée.", 403);
+
+  // Q10 : selects virtuels Maison → vacuum.send_command (WATER_LEVEL / CLEAN_COUNT / CLEAN_LINE).
+  if (domain === "select" && service === "select_option" && parseQ10Select(entityId)) {
+    const raw = body.data && typeof body.data === "object" && !Array.isArray(body.data) ? body.data : {};
+    const option = typeof raw.option === "string" ? raw.option : "";
+    return resolveQ10SelectOption(entityId, option, ctx) || deny("Commande refusée.", 403);
+  }
+
   if (!Object.hasOwn(ALLOWED, domain) || typeof service !== "string" || !ALLOWED[domain].includes(service)) {
     return deny("Commande refusée.", 403);
   }

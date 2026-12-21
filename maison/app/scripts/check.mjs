@@ -242,9 +242,103 @@ async function checkVacuumAccessories() {
   console.log("[check] accessoires Roborock OK (rattachement + labels + commande + volume exclu)");
 }
 
+async function checkQ10MopBridge() {
+  const { discover } = await import("../lib/devices.js");
+  const { resolveCommand } = await import("../lib/commands.js");
+
+  const states = new Map([
+    [
+      "vacuum.robotord",
+      {
+        entity_id: "vacuum.robotord",
+        state: "docked",
+        attributes: {
+          friendly_name: "Robotord",
+          fan_speed: "balanced",
+          fan_speed_list: ["off", "quiet", "balanced", "turbo", "max", "max_plus"],
+          supported_features: 29500,
+        },
+      },
+    ],
+    [
+      "select.robotord_mode_de_nettoyage",
+      {
+        entity_id: "select.robotord_mode_de_nettoyage",
+        state: "vac_and_mop",
+        attributes: { friendly_name: "Mode de nettoyage", options: ["vacuum", "vac_and_mop", "mop"] },
+      },
+    ],
+  ]);
+
+  const discovery = discover(states);
+  const vac = discovery.devices.find((d) => d.primary?.domain === "vacuum");
+  if (!vac) throw new Error("Q10: robot introuvable");
+  if (vac.roles?.mopBridge !== "q10") throw new Error(`Q10: pont attendu, reçu ${vac.roles?.mopBridge}`);
+  if (!vac.roles?.mop || vac.roles.mop.length !== 3) {
+    throw new Error(`Q10: rôles mop ×3 attendus, reçu ${JSON.stringify(vac.roles?.mop)}`);
+  }
+  const expected = [
+    "select.maison_q10_water_robotord",
+    "select.maison_q10_cycles_robotord",
+    "select.maison_q10_route_robotord",
+  ];
+  if (vac.roles.mop.join(",") !== expected.join(",")) {
+    throw new Error(`Q10: ids incorrects ${vac.roles.mop.join(",")}`);
+  }
+  for (const id of expected) {
+    if (!discovery.allowed.has(id)) throw new Error(`Q10: ${id} absent de allowed`);
+    if (!discovery.q10States?.has(id)) throw new Error(`Q10: état virtuel manquant pour ${id}`);
+  }
+  const water = vac.settings.find((s) => s.entity_id === expected[0]);
+  if (water?.name !== "Débit d'eau") throw new Error(`Q10 libellé eau: ${water?.name}`);
+  if (water.options?.find((o) => o.value === "medium")?.label !== "Moyen") {
+    throw new Error("Q10: libellé Moyen manquant");
+  }
+
+  const cmd = resolveCommand(
+    { entity_id: expected[0], service: "select_option", data: { option: "high" } },
+    {
+      get: (id) => states.get(id) || discovery.q10States.get(id) || null,
+      allowed: discovery.allowed,
+      areasOf: () => [],
+    },
+  );
+  if (cmd.error) throw new Error(`Q10 commande refusée: ${cmd.error}`);
+  if (cmd.domain !== "vacuum" || cmd.service !== "send_command") {
+    throw new Error(`Q10: send_command attendu, reçu ${cmd.domain}.${cmd.service}`);
+  }
+  if (cmd.data?.command !== "WATER_LEVEL" || cmd.data?.params !== 3) {
+    throw new Error(`Q10 payload incorrect: ${JSON.stringify(cmd.data)}`);
+  }
+  if (cmd.q10Select?.option !== "high") throw new Error("Q10: q10Select.option manquant");
+
+  // Robot V1 (pas de signature Q10) sans selects → pas de pont.
+  const v1 = discover(
+    new Map([
+      [
+        "vacuum.s8",
+        {
+          entity_id: "vacuum.s8",
+          state: "docked",
+          attributes: {
+            friendly_name: "S8",
+            fan_speed_list: ["quiet", "balanced", "turbo", "max"],
+            supported_features: 20476,
+          },
+        },
+      ],
+    ]),
+  );
+  const vacV1 = v1.devices.find((d) => d.primary?.domain === "vacuum");
+  if (vacV1?.roles?.mopBridge) throw new Error("V1 ne doit pas avoir de pont Q10");
+
+  console.log("[check] pont Q10 OK (eau/cycles/parcours via send_command)");
+}
+
 try {
   await checkSyntax();
   await checkVacuumAccessories();
+  await checkQ10MopBridge();
   await smokeServer();
   console.log("[check] OK");
 } catch (err) {

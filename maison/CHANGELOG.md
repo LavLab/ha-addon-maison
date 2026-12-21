@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.8
+
+- Robot Q10 : débit d’eau, cycles et parcours même si Home Assistant ne crée pas les selects (commande directe via le protocole Q10).
+
 ## 1.3.7
 
 - Robot : détection débit d’eau / cycles / parcours même avec options en français ; le volume sonore sort de la personnalisation ; message si les entités sont désactivées dans Home Assistant.

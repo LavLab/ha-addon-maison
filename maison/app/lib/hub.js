@@ -160,6 +160,8 @@ function createHub() {
   let registry = null;
   let vacuumAreas = demo ? SAMPLE_VACUUM_AREAS : null;
   const pictures = new Map();
+  /** Derniers choix Q10 (HA ne remonte pas l'état des DP eau/cycles/parcours). */
+  const q10Prefs = new Map();
   let series = [];
   let status = demo ? "demo" : "connecting";
   let error = null;
@@ -178,7 +180,13 @@ function createHub() {
       cache = { version, view: blankLive(status, error), discovery: null };
       return cache;
     }
-    const discovery = discover(states, { registry, exclude, vacuumAreas, areaNames: demo ? SAMPLE_AREAS : null });
+    const discovery = discover(states, {
+      registry,
+      exclude,
+      vacuumAreas,
+      areaNames: demo ? SAMPLE_AREAS : null,
+      q10Prefs,
+    });
     const view = demo
       ? buildView(states, sampleCfg, { demo: true, series: seriesDemo, seriesIllustrative: true, status: "demo", ready: true, discovery })
       : buildView(states, liveConfig, { demo: false, series, seriesIllustrative: false, status, error, ready: true, discovery });
@@ -276,13 +284,20 @@ function createHub() {
       const states = demo ? sampleStates : liveStates;
       if (!discovery || !states) return { error: "Home Assistant n'est pas encore connecté.", status: 503 };
       const resolved = resolveCommand(body, {
-        get: (id) => states.get(id) || null,
+        get: (id) => states.get(id) || discovery.q10States?.get(id) || null,
         allowed: discovery.allowed,
         areasOf: (id) => vacuumAreas?.get(id) || [],
       });
       if (resolved.error) return resolved;
+      if (resolved.q10Select) {
+        q10Prefs.set(resolved.q10Select.entity_id, resolved.q10Select.option);
+      }
       if (demo) {
-        applyDemo(sampleStates, resolved);
+        if (resolved.q10Select) {
+          /* prefs already updated — synthetic selects recompute from q10Prefs */
+        } else {
+          applyDemo(sampleStates, resolved);
+        }
         changed();
         return { ok: true, demo: true, view: compute().view };
       }
