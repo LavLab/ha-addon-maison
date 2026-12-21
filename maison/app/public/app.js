@@ -580,10 +580,31 @@ function tileShell(glyph, name, opts = {}) {
   };
 }
 
+/** Onglet dédié pour les réglages avancés ; null si tout reste dans la popup. */
+function dedicatedViewFor(device) {
+  if (!device) return null;
+  if (device.kind === "oven") return "cuisine";
+  const d = device.primary?.domain;
+  if (d === "vacuum") return "robot";
+  if (d === "light") return "lumiere";
+  if (d === "climate") return "chauffage";
+  return null;
+}
+
 function hasSheet(device) {
   if (!device) return false;
   const p = device.primary;
-  if (device.settings.length || device.infos.length || device.kind === "oven") return true;
+  const tab = dedicatedViewFor(device);
+  // Avec onglet dédié : popup seulement s'il reste des actions rapides utiles.
+  if (tab) {
+    if (device.kind === "oven") return true;
+    if (!p || p.readOnly) return false;
+    if (p.domain === "vacuum") return true;
+    if (p.domain === "light") return true;
+    if (p.domain === "climate") return true;
+    return false;
+  }
+  if (device.settings.length || device.infos.length) return true;
   if (!p) return false;
   if (p.domain === "light") return p.dimmable || p.colorTemp || p.color;
   return ["media_player", "vacuum", "cover", "fan", "climate", "select", "input_select", "number", "input_number"].includes(p.domain);
@@ -1222,7 +1243,11 @@ function settingRow(setting) {
   };
 }
 
-function primaryControls(ctrl) {
+/**
+ * Contrôles du primaire.
+ * `quick: true` = actions classiques seulement (popup) ; le reste vit dans l'onglet dédié.
+ */
+function primaryControls(ctrl, { quick = false } = {}) {
   const id = ctrl.entity_id;
   const out = [];
   const d = ctrl.domain;
@@ -1232,20 +1257,22 @@ function primaryControls(ctrl) {
     if (ctrl.dimmable) {
       out.push(rangeControl("Luminosité", { min: 1, max: 100, step: 1, get: (c) => (c.on ? c.brightness ?? 100 : 0), format: (v) => `${v} %`, send: (v) => send("turn_on", { brightness_pct: v }, { patch: { on: true, state: "on", brightness: v, label: "Allumée" } }) }));
     }
-    if (ctrl.colorTemp) {
-      out.push(
-        rangeControl("Blanc chaud ↔ froid", {
-          min: ctrl.minKelvin,
-          max: ctrl.maxKelvin,
-          step: 50,
-          gradient: "linear-gradient(90deg, #ffb35c, #fff4e5, #cfe3ff)",
-          get: (c) => c.kelvin ?? Math.round((c.minKelvin + c.maxKelvin) / 2),
-          format: (v) => (v < 3300 ? "Chaud" : v < 5000 ? "Neutre" : "Froid"),
-          send: (v) => send("turn_on", { color_temp_kelvin: v }, { patch: { on: true, state: "on", kelvin: v, label: "Allumée" } }),
-        }),
-      );
+    if (!quick) {
+      if (ctrl.colorTemp) {
+        out.push(
+          rangeControl("Blanc chaud ↔ froid", {
+            min: ctrl.minKelvin,
+            max: ctrl.maxKelvin,
+            step: 50,
+            gradient: "linear-gradient(90deg, #ffb35c, #fff4e5, #cfe3ff)",
+            get: (c) => c.kelvin ?? Math.round((c.minKelvin + c.maxKelvin) / 2),
+            format: (v) => (v < 3300 ? "Chaud" : v < 5000 ? "Neutre" : "Froid"),
+            send: (v) => send("turn_on", { color_temp_kelvin: v }, { patch: { on: true, state: "on", kelvin: v, label: "Allumée" } }),
+          }),
+        );
+      }
+      if (ctrl.color) out.push(colorControl(id));
     }
-    if (ctrl.color) out.push(colorControl(id));
   }
   if (d === "fan") {
     if (ctrl.can?.speed) out.push(rangeControl("Vitesse", { min: 0, max: 100, step: 1, get: (c) => c.percentage ?? 0, format: (v) => `${v} %`, send: (v) => send("set_percentage", { percentage: v }, { patch: { percentage: v } }) }));
@@ -1255,6 +1282,7 @@ function primaryControls(ctrl) {
     }
   }
   if (d === "media_player") {
+    // Pas d'onglet TV dédié : volume / source restent dans la popup.
     if (ctrl.can?.volume) {
       out.push(rangeControl("Volume", { min: 0, max: 100, step: 1, get: (c) => c.volume ?? 0, format: (v) => `${v} %`, send: (v) => send("volume_set", { volume_level: v / 100 }, { patch: { volume: v } }) }));
     }
@@ -1273,15 +1301,16 @@ function primaryControls(ctrl) {
     if (ctrl.can?.source) out.push(chipsControl("Source", { options: (c) => c.sources.map((v) => ({ value: v, label: v })), current: (c) => c.source, send: (v) => send("select_source", { source: v }, { patch: { source: v } }) }));
   }
   if (d === "vacuum") {
-    out.push(
-      actionsControl([
-        { id, label: "Démarrer", icon: "play", visible: (c) => c.can.start, active: (c) => c.state === "cleaning", run: () => send("start", {}, { patch: { state: "cleaning", label: "En nettoyage" } }) },
-        { id, label: "Pause", icon: "pause", visible: (c) => c.can.pause, active: (c) => c.state === "paused", run: () => send("pause", {}, { patch: { state: "paused", label: "En pause" } }) },
-        { id, label: "Retour à la base", icon: "dock", visible: (c) => c.can.home, active: (c) => c.state === "returning", run: () => send("return_to_base", {}, { patch: { state: "returning", label: "Retour à la base" } }) },
-        { id, label: "Où es-tu ?", icon: "locate", visible: (c) => c.can.locate, run: () => send("locate", {}, { done: "Le robot sonne." }) },
-      ]),
-    );
-    if (ctrl.can?.fan) out.push(chipsControl("Puissance", { options: (c) => c.fanSpeeds, current: (c) => c.fanSpeed, send: (v) => send("set_fan_speed", { fan_speed: v }, { patch: { fanSpeed: v } }) }));
+    const quickActions = [
+      { id, label: "Démarrer", icon: "play", visible: (c) => c.can.start, active: (c) => c.state === "cleaning", run: () => send("start", {}, { patch: { state: "cleaning", label: "En nettoyage" } }) },
+      { id, label: "Pause", icon: "pause", visible: (c) => c.can.pause, active: (c) => c.state === "paused", run: () => send("pause", {}, { patch: { state: "paused", label: "En pause" } }) },
+      { id, label: "Retour à la base", icon: "dock", visible: (c) => c.can.home, active: (c) => c.state === "returning", run: () => send("return_to_base", {}, { patch: { state: "returning", label: "Retour à la base" } }) },
+    ];
+    if (!quick) {
+      quickActions.push({ id, label: "Où es-tu ?", icon: "locate", visible: (c) => c.can.locate, run: () => send("locate", {}, { done: "Le robot sonne." }) });
+    }
+    out.push(actionsControl(quickActions));
+    if (!quick && ctrl.can?.fan) out.push(chipsControl("Puissance", { options: (c) => c.fanSpeeds, current: (c) => c.fanSpeed, send: (v) => send("set_fan_speed", { fan_speed: v }, { patch: { fanSpeed: v } }) }));
   }
   if (d === "cover") {
     out.push(
@@ -1295,8 +1324,10 @@ function primaryControls(ctrl) {
   }
   if (d === "climate") {
     out.push(stepperControl(id, "Consigne"));
-    if (ctrl.hvacModes?.length > 1) out.push(chipsControl("Mode", { options: (c) => c.hvacModes, current: (c) => c.state, send: (v) => send("set_hvac_mode", { hvac_mode: v }, { patch: { state: v } }) }));
-    if (ctrl.presets?.length) out.push(chipsControl("Préréglage", { options: (c) => c.presets, current: (c) => c.preset, send: (v) => send("set_preset_mode", { preset_mode: v }, { patch: { preset: v } }) }));
+    if (!quick) {
+      if (ctrl.hvacModes?.length > 1) out.push(chipsControl("Mode", { options: (c) => c.hvacModes, current: (c) => c.state, send: (v) => send("set_hvac_mode", { hvac_mode: v }, { patch: { state: v } }) }));
+      if (ctrl.presets?.length) out.push(chipsControl("Préréglage", { options: (c) => c.presets, current: (c) => c.preset, send: (v) => send("set_preset_mode", { preset_mode: v }, { patch: { preset: v } }) }));
+    }
   }
   if ((d === "select" || d === "input_select") && !ctrl.readOnly) {
     out.push(chipsControl("Choix", { options: (c) => c.options, current: (c) => c.state, send: (v) => send("select_option", { option: v }, { patch: { state: v } }) }));
@@ -1391,6 +1422,9 @@ function buildSheet() {
     },
   });
 
+  const tab = dedicatedViewFor(device);
+  const quick = Boolean(tab);
+
   if (device?.kind === "oven") {
     const g = gauge("Four", "°", 0, 250, (v) => (v >= 220 ? "red" : v >= 120 ? "hot" : "green"));
     body.appendChild(g.el);
@@ -1400,30 +1434,47 @@ function buildSheet() {
   }
 
   if (primary && !primary.readOnly) {
-    for (const part of primaryControls(primary)) {
+    for (const part of primaryControls(primary, { quick })) {
       body.appendChild(part.el);
       sheet.parts.push(part);
     }
   }
 
-  const settings = device ? device.settings : [];
-  if (settings.length) {
-    const group = h("section", "sheet-group");
-    group.appendChild(h("h3", "", "Réglages"));
-    for (const setting of settings) {
-      const row = settingRow(setting);
-      group.appendChild(row.el);
-      sheet.parts.push(row);
+  // Réglages / infos avancés : uniquement si pas d'onglet dédié (sinon → onglet Robot, Lumière…).
+  if (!quick) {
+    const settings = device ? device.settings : [];
+    if (settings.length) {
+      const group = h("section", "sheet-group");
+      group.appendChild(h("h3", "", "Réglages"));
+      for (const setting of settings) {
+        const row = settingRow(setting);
+        group.appendChild(row.el);
+        sheet.parts.push(row);
+      }
+      body.appendChild(group);
     }
-    body.appendChild(group);
-  }
-  if (device?.infos.length) {
-    const group = h("section", "sheet-group");
-    group.appendChild(h("h3", "", "Informations"));
-    const rows = infoRows(() => devices.get(key.deviceId)?.infos || []);
-    group.appendChild(rows.el);
-    sheet.parts.push(rows);
-    body.appendChild(group);
+    if (device?.infos.length) {
+      const group = h("section", "sheet-group");
+      group.appendChild(h("h3", "", "Informations"));
+      const rows = infoRows(() => devices.get(key.deviceId)?.infos || []);
+      group.appendChild(rows.el);
+      sheet.parts.push(rows);
+      body.appendChild(group);
+    }
+  } else if (tab) {
+    const viewMeta = VIEWS.find((v) => v.id === tab);
+    let label = viewMeta?.label || "onglet dédié";
+    if (tab === "robot" && current) {
+      const robots = vacuumsOf(current);
+      if (robots.length === 1) label = robots[0].name;
+    }
+    const more = button("sheet-more", `Réglages avancés · ${label}`);
+    more.appendChild(icon("chevron"));
+    more.addEventListener("click", () => {
+      closeSheet();
+      go(tab);
+    });
+    body.appendChild(more);
   }
   dlg.replaceChildren(box);
 }

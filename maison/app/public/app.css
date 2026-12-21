@@ -619,6 +619,22 @@ button.tile:hover, .tile.is-pressable:hover { background: var(--card-2); }
 .sheet-group { display: flex; flex-direction: column; gap: 8px; }
 .sheet-group h3 { margin: 4px 4px 0; color: var(--muted); font-size: 0.95rem; font-weight: 500; }
 .sheet-note { color: var(--faint); font-size: 0.9rem; }
+.sheet-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font-weight: 500;
+  text-align: left;
+}
+.sheet-more svg { width: 20px; height: 20px; flex-shrink: 0; }
+.sheet-more:hover { color: var(--ink); background: rgba(255, 255, 255, 0.07); }
 .sheet .gauge { grid-column: auto; }
 
 .field { display: flex; flex-direction: column; gap: 6px; }

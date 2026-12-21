@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.7
+
+- Popup de réglages : actions rapides seulement (ex. robot : démarrer / pause / retour). Voyant, NPD, puissance, couleur, infos… restent dans l’onglet dédié (Robot, Lumière, Cuisine, Chauffage), avec un lien « Réglages avancés ».
+
 ## 1.2.6
 
 - Modal de configuration : largeur de la zone de contenu, moins les marges de la page.
