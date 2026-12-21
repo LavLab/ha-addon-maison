@@ -1452,7 +1452,7 @@ function buildSheet() {
     }
   }
 
-  // Personnalisation robot (mode / serpillière) : reste dans la popup.
+  // Personnalisation robot (mode / serpillière / débit d’eau…) : reste dans la popup.
   const personalIds = new Set();
   if (device?.primary?.domain === "vacuum") {
     const roles = device.roles || { mode: null, mop: [] };
@@ -1462,16 +1462,17 @@ function buildSheet() {
       sheet.parts.push({ ...part, id: roles.mode });
       personalIds.add(roles.mode);
     }
-    for (const mopId of roles.mop || []) {
-      const setting = device.settings.find((x) => x.entity_id === mopId);
-      const part = chipsControl(setting?.name || "Serpillière", {
-        options: (c) => c.options || [],
-        current: (c) => c.state,
-        send: (v) => command(ctrlOf(mopId), "select_option", { option: v }, { patch: { state: v } }),
-      });
-      body.appendChild(part.el);
-      sheet.parts.push({ ...part, id: mopId });
-      personalIds.add(mopId);
+    const mopSettings = (roles.mop || []).map((mopId) => device.settings.find((x) => x.entity_id === mopId)).filter(Boolean);
+    if (mopSettings.length) {
+      const group = h("section", "sheet-group");
+      group.appendChild(h("h3", "", "Serpillière"));
+      for (const setting of mopSettings) {
+        const row = settingRow(setting);
+        group.appendChild(row.el);
+        sheet.parts.push(row);
+        personalIds.add(setting.entity_id);
+      }
+      body.appendChild(group);
     }
   }
 
@@ -1923,7 +1924,9 @@ function buildRobot(view) {
   }
   for (const mopId of roles.mop) {
     const setting = dev.settings.find((x) => x.entity_id === mopId);
-    cleaning.push(bound(chipsControl(setting?.name || "Serpillière", { options: (c) => c.options || [], current: (c) => c.state, send: (v) => command(ctrlOf(mopId), "select_option", { option: v }, { patch: { state: v } }) }), mopId));
+    if (!setting) continue;
+    const row = settingRow(setting);
+    cleaning.push(bound(row, setting.entity_id));
   }
   if (!roles.mode && !roles.mop.length) cleaning.push(note("Le choix aspirateur ou serpillière n'est pas exposé par Home Assistant pour ce robot."));
   if (!dev.primary.can?.fan) cleaning.push(note("La puissance d'aspiration n'est pas réglable depuis Home Assistant."));

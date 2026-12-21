@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.9
+
+- Popup robot : paramètres serpillière (débit d’eau, intensité, etc.) inclus dans la personnalisation, pas seulement le mode.
+
 ## 1.2.8
 
 - Popup robot : garde la personnalisation (mode de nettoyage, puissance d’aspiration). Voyant, NPD, « où es-tu ? », infos… restent dans l’onglet dédié.

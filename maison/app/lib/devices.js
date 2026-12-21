@@ -79,8 +79,12 @@ const CATEGORY_OF = {
 
 /** Usure des consommables du robot : affichée à part, dans l'entretien. */
 const MAINTENANCE = /_temps_d_utilisation_|_time_left$|_lifespan|_work_time$|_duree_de_vie_/;
-const MOP = /water|eau|mop|serpill|lavage/;
+/** Paramètres de personnalisation serpillière (débit, intensité, mode lavage…). */
+const MOP = /water|eau|mop|serpill|lavage|scrub|wet|rinse|humid|intensit/;
+/** Réglages avancés robot (pas la personnalisation de nettoyage). */
+const VACUUM_ADVANCED = /ne_pas_deranger|do_not_disturb|\bdnd\b|status_light|voyant|\bled\b|child_lock|verrouill|locate|bouton|button|wash_mop|laver_la_serpill/;
 const CLEAN_MODE = /cleaning_mode|mode_de_nettoyage|work_mode/;
+const MOP_DOMAINS = new Set(["select", "input_select", "number", "input_number"]);
 
 const LOGICAL_ORDER = ["chauffage", "salon", "cuisine", "chambre", "escalier", "entree", "sdb", "bureau", "menage", "lumieres", "prises", "multimedia", "volets", "ventilation", "exterieur", "scenarios", "autres"];
 
@@ -339,8 +343,16 @@ export function discover(states, { registry = null, exclude = () => false, vacuu
     let roles = null;
     if (primaryControl?.domain === "vacuum") {
       const selects = settings.filter((x) => (x.domain === "select" || x.domain === "input_select") && !x.readOnly);
-      const mode = selects.find((x) => CLEAN_MODE.test(x.entity_id) || (x.options || []).some((o) => ["vacuum", "mop", "vac_and_mop"].includes(o.value)));
-      roles = { mode: mode?.entity_id || null, mop: selects.filter((x) => x !== mode && MOP.test(x.entity_id)).map((x) => x.entity_id) };
+      const mode = selects.find((x) => CLEAN_MODE.test(x.entity_id) || (x.options || []).some((o) => ["vacuum", "mop", "vac_and_mop", "vacuum_and_mop", "mop_after_vacuum", "customized", "custom"].includes(o.value)));
+      const isMopSetting = (x) => {
+        if (x.readOnly || x === mode || !MOP_DOMAINS.has(x.domain)) return false;
+        if (VACUUM_ADVANCED.test(x.entity_id) || VACUUM_ADVANCED.test(x.name || "")) return false;
+        return MOP.test(x.entity_id) || MOP.test(x.name || "");
+      };
+      roles = {
+        mode: mode?.entity_id || null,
+        mop: settings.filter(isMopSetting).map((x) => x.entity_id),
+      };
     }
 
     let battery = primaryControl?.battery ?? null;
