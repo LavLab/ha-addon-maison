@@ -1,7 +1,16 @@
 import { CLIMATE_ID, LUNE_ID, OVEN_POWER_ID, PHASE_ID, SCRIPT_ID, SOLEIL_ID, WORKDAY_ID, thermostatLimits } from "./catalog.js";
 import { ALLOWED, SENSITIVE, numberLimits, supports } from "./commands.js";
-import { frenchName, isWaterFlowSetting, labels, titleCase, vacuumPersonalLabel } from "./labels.js";
+import {
+  frenchName,
+  isCleanCyclesSetting,
+  isMopRouteSetting,
+  isWaterFlowSetting,
+  labels,
+  titleCase,
+  vacuumPersonalLabel,
+} from "./labels.js";
 import { cleanText, numState, roundTo } from "./text.js";
+import { attachVacuumAccessories, vacuumPersonalRank } from "./vacuum-accessories.js";
 
 const CONTROL = new Set(Object.keys(ALLOWED));
 const READ = new Set(["sensor", "binary_sensor"]);
@@ -290,6 +299,9 @@ export function discover(states, { registry = null, exclude = () => false, vacuu
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(entity);
   }
+  // Roborock : débit d'eau / cycles / parcours sont souvent des selects « config »
+  // sur un autre préfixe ou sans device_id exploitable — on les rattache au vacuum.
+  attachVacuumAccessories(groups, kept, reg);
 
   const devices = [];
   const allowed = new Set();
@@ -354,20 +366,28 @@ export function discover(states, { registry = null, exclude = () => false, vacuu
         (x) => CLEAN_MODE.test(x.entity_id) || CLEAN_MODE.test(x.name || "") || (x.options || []).some((o) => CLEAN_OPTIONS.has(o.value)),
       );
       // Tout select/number non avancé du robot = personnalisation (intensité serpillière, route, débit…).
-      const personal = settings.filter((x) => {
-        if (x.readOnly || x.entity_id === mode?.entity_id || !PERSONAL_DOMAINS.has(x.domain)) return false;
-        if (VACUUM_ADVANCED.test(x.entity_id) || VACUUM_ADVANCED.test(x.name || "")) return false;
-        return true;
-      });
+      const personal = settings
+        .filter((x) => {
+          if (x.readOnly || x.entity_id === mode?.entity_id || !PERSONAL_DOMAINS.has(x.domain)) return false;
+          if (VACUUM_ADVANCED.test(x.entity_id) || VACUUM_ADVANCED.test(x.name || "")) return false;
+          return true;
+        })
+        .sort((a, b) => vacuumPersonalRank(a.entity_id, a.name) - vacuumPersonalRank(b.entity_id, b.name) || a.name.localeCompare(b.name, "fr"));
       roles = {
         mode: mode?.entity_id || null,
         mop: personal.map((x) => x.entity_id),
       };
-      // Libellés comme dans l'app Roborock (Débit d'eau · Élevé, etc.).
+      // Libellés comme dans l'app Roborock (Débit d'eau · Moyen, Cycles · ×1, Parcours · Équilibré).
       for (const setting of personal) {
-        setting.name = vacuumPersonalLabel(setting.entity_id, setting.name);
-        if (isWaterFlowSetting(setting.entity_id, setting.name) && Array.isArray(setting.options)) {
+        const rawName = setting.name;
+        setting.name = vacuumPersonalLabel(setting.entity_id, rawName);
+        if (!Array.isArray(setting.options)) continue;
+        if (isWaterFlowSetting(setting.entity_id, rawName) || isWaterFlowSetting(setting.entity_id, setting.name)) {
           setting.options = setting.options.map((o) => ({ value: o.value, label: labels.waterFlow(o.value) }));
+        } else if (isMopRouteSetting(setting.entity_id, rawName) || isMopRouteSetting(setting.entity_id, setting.name)) {
+          setting.options = setting.options.map((o) => ({ value: o.value, label: labels.mopRoute(o.value) }));
+        } else if (isCleanCyclesSetting(setting.entity_id, rawName) || isCleanCyclesSetting(setting.entity_id, setting.name)) {
+          setting.options = setting.options.map((o) => ({ value: o.value, label: labels.cleanCycles(o.value) }));
         }
       }
     }

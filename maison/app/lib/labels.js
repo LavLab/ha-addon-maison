@@ -132,6 +132,26 @@ const WATER_FLOW = {
   custom_water_flow: "Personnalisé",
 };
 
+/** Parcours de nettoyage (mop mode / route) — libellés app Roborock. */
+const MOP_ROUTE = {
+  fast: "Rapide",
+  standard: "Équilibré",
+  deep: "Profond",
+  deep_plus: "Profond+",
+  custom: "Personnalisé",
+  smart_mode: "Intelligent",
+};
+
+/** Cycles ×1 / ×2. */
+const CLEAN_CYCLES = {
+  "1": "×1",
+  "2": "×2",
+  once: "Une fois",
+  twice: "Deux fois",
+  one: "Une fois",
+  two: "Deux fois",
+};
+
 const OVEN_PROGRAM = {
   conventional: "Conventionnel",
   bottom: "Sole",
@@ -212,10 +232,17 @@ const WORDS = {
   "plage chauffage": "Plage en cours",
   "mop intensity": "Débit d'eau",
   "mop mode": "Parcours de nettoyage",
+  "mop route": "Parcours de nettoyage",
   "water flow": "Débit d'eau",
   "water box mode": "Débit d'eau",
+  "intensité de la serpillière": "Débit d'eau",
+  "intensite de la serpilliere": "Débit d'eau",
+  "mode de la serpillière": "Parcours de nettoyage",
+  "mode de la serpilliere": "Parcours de nettoyage",
   "clean count": "Cycles",
   "cleaning count": "Cycles",
+  "cleaning cycles": "Cycles",
+  "cycles de nettoyage": "Cycles",
 };
 
 export function frenchName(name) {
@@ -226,15 +253,43 @@ export function frenchName(name) {
 /** Titre lisible des réglages robot (comme dans l'app Roborock). */
 export function vacuumPersonalLabel(entityId, name) {
   const hay = `${entityId || ""} ${name || ""}`.toLowerCase();
-  if (/mop_intensity|water_box|water_flow|water_level|intensit|d[eé]bit.*eau|eau.*serpill|serpill.*eau/.test(hay)) return "Débit d'eau";
-  if (/mop_mode|parcours|mop_route|pr[eé]f[eé]rence.*parcours|route.*nettoyage/.test(hay)) return "Parcours de nettoyage";
-  if (/clean_count|cleaning_count|cycle|nombre.*passage|\bpassages\b/.test(hay)) return "Cycles";
+  if (
+    /mop_intensity|water_box_mode|water_box|water_flow|water_level|intensit[eé]_de_la_serpill|intensit|d[eé]bit.*eau|eau.*serpill|serpill.*eau/.test(
+      hay,
+    )
+  ) {
+    return "Débit d'eau";
+  }
+  if (
+    /mop_mode|mop_route|mode_de_la_serpill|parcours|pr[eé]f[eé]rence.*parcours|route.*nettoyage|route$/.test(hay)
+  ) {
+    return "Parcours de nettoyage";
+  }
+  if (/cleaning_cycles|cycles_de_nettoyage|clean_count|cleaning_count|nombre.*cycle|nombre.*passage|\bcycles\b|\bpassages\b/.test(hay)) {
+    return "Cycles";
+  }
   return frenchName(name) || name || "Réglage";
 }
 
 export function isWaterFlowSetting(entityId, name) {
   const hay = `${entityId || ""} ${name || ""}`.toLowerCase();
-  return /mop_intensity|water_box|water_flow|water_level|intensit|d[eé]bit.*eau|eau.*serpill|serpill.*eau/.test(hay);
+  return /mop_intensity|water_box_mode|water_box|water_flow|water_level|intensit[eé]_de_la_serpill|intensit|d[eé]bit.*eau|eau.*serpill|serpill.*eau/.test(
+    hay,
+  );
+}
+
+export function isMopRouteSetting(entityId, name) {
+  const hay = `${entityId || ""} ${name || ""}`.toLowerCase();
+  return /mop_mode|mop_route|mode_de_la_serpill|parcours|pr[eé]f[eé]rence.*parcours|route.*nettoyage/.test(hay);
+}
+
+export function isCleanCyclesSetting(entityId, name) {
+  const hay = `${entityId || ""} ${name || ""}`.toLowerCase();
+  return (
+    /cleaning_cycles|cycles_de_nettoyage|clean_count|cleaning_count|nombre.*cycle|nombre.*passage|\bcycles\b|\bpassages\b/.test(hay) &&
+    !isWaterFlowSetting(entityId, name) &&
+    !isMopRouteSetting(entityId, name)
+  );
 }
 
 export function labelOf(map, value, fallback) {
@@ -262,6 +317,8 @@ export const labels = {
   vacuumStatus: (v) => labelOf(VACUUM_STATUS, v, null),
   vacuumMode: (v) => labelOf(VACUUM_MODE, v, "—"),
   waterFlow: (v) => labelOf(WATER_FLOW, v, labelOf(OPTION, v)),
+  mopRoute: (v) => labelOf(MOP_ROUTE, v, labelOf(OPTION, v)),
+  cleanCycles: (v) => labelOf(CLEAN_CYCLES, v, labelOf(OPTION, v)),
   program: (v) => labelOf(OVEN_PROGRAM, v, "—"),
   option: (v) => labelOf(OPTION, v),
   enumValue: (v) => labelOf(ENUM_FR, v, labelOf(OPTION, v)),

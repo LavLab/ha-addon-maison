@@ -123,8 +123,98 @@ async function smokeServer() {
   }
 }
 
+async function checkVacuumAccessories() {
+  const { discover } = await import("../lib/devices.js");
+  const { resolveCommand } = await import("../lib/commands.js");
+
+  const states = new Map([
+    [
+      "vacuum.robotord",
+      {
+        entity_id: "vacuum.robotord",
+        state: "docked",
+        attributes: {
+          friendly_name: "Robotord",
+          fan_speed: "balanced",
+          fan_speed_list: ["quiet", "balanced", "turbo", "max"],
+          supported_features: 20476,
+        },
+      },
+    ],
+    [
+      "select.robotord_mode_de_nettoyage",
+      {
+        entity_id: "select.robotord_mode_de_nettoyage",
+        state: "vac_and_mop",
+        attributes: { friendly_name: "Mode de nettoyage", options: ["vacuum", "vac_and_mop", "mop"] },
+      },
+    ],
+    // Orphelins (autre préfixe, pas de device_id) — cas réel Roborock / renommage.
+    [
+      "select.roborock_s8_mop_intensity",
+      {
+        entity_id: "select.roborock_s8_mop_intensity",
+        state: "medium",
+        attributes: { friendly_name: "Mop intensity", options: ["low", "medium", "high"] },
+      },
+    ],
+    [
+      "select.roborock_s8_mop_mode",
+      {
+        entity_id: "select.roborock_s8_mop_mode",
+        state: "standard",
+        attributes: { friendly_name: "Mop mode", options: ["fast", "standard", "deep"] },
+      },
+    ],
+    [
+      "select.roborock_s8_cleaning_cycles",
+      {
+        entity_id: "select.roborock_s8_cleaning_cycles",
+        state: "1",
+        attributes: { friendly_name: "Cleaning cycles", options: ["1", "2"] },
+      },
+    ],
+  ]);
+
+  const discovery = discover(states);
+  const vac = discovery.devices.find((d) => d.primary?.domain === "vacuum");
+  if (!vac) throw new Error("robot introuvable après discover");
+  if (!vac.roles?.mop || vac.roles.mop.length !== 3) {
+    throw new Error(`rôles mop attendus ×3, reçu ${JSON.stringify(vac.roles?.mop)}`);
+  }
+  const order = vac.roles.mop.map((id) => id.replace(/^select\.roborock_s8_/, ""));
+  if (order.join(",") !== "mop_intensity,cleaning_cycles,mop_mode") {
+    throw new Error(`ordre Roborock incorrect: ${order.join(",")}`);
+  }
+  for (const id of vac.roles.mop) {
+    if (!discovery.allowed.has(id)) throw new Error(`${id} absent de allowed`);
+  }
+  const water = vac.settings.find((s) => s.entity_id.endsWith("mop_intensity"));
+  if (water?.name !== "Débit d'eau") throw new Error(`libellé eau: ${water?.name}`);
+  if (water.options?.find((o) => o.value === "medium")?.label !== "Moyen") {
+    throw new Error("libellé option Moyen manquant");
+  }
+  const route = vac.settings.find((s) => s.entity_id.endsWith("mop_mode"));
+  if (route?.name !== "Parcours de nettoyage") throw new Error(`libellé parcours: ${route?.name}`);
+  if (route.options?.find((o) => o.value === "standard")?.label !== "Équilibré") {
+    throw new Error("libellé option Équilibré manquant");
+  }
+  const cycles = vac.settings.find((s) => s.entity_id.endsWith("cleaning_cycles"));
+  if (cycles?.name !== "Cycles") throw new Error(`libellé cycles: ${cycles?.name}`);
+
+  const cmd = resolveCommand(
+    { entity_id: "select.roborock_s8_mop_intensity", service: "select_option", data: { option: "high" } },
+    { get: (id) => states.get(id) || null, allowed: discovery.allowed, areasOf: () => [] },
+  );
+  if (cmd.error) throw new Error(`commande débit d'eau refusée: ${cmd.error}`);
+  if (cmd.data?.option !== "high") throw new Error("option high non transmise");
+
+  console.log("[check] accessoires Roborock OK (rattachement + labels + commande)");
+}
+
 try {
   await checkSyntax();
+  await checkVacuumAccessories();
   await smokeServer();
   console.log("[check] OK");
 } catch (err) {

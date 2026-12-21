@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.5
+
+- Robot : débit d’eau, cycles et parcours de nettoyage (app Roborock) rattachés même s’ils sont orphelins dans HA, affichés dans l’ordre de l’app, et commandables.
+
 ## 1.3.4
 
 - Robot : les réglages (débit d’eau, mode…) se commandent à nouveau correctement, et l’écran suit les changements faits dans l’app Roborock (poll HA toutes les 5 s + conservation des listes d’options).
