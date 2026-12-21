@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, join, relative, sep } from "node:path";
@@ -22,6 +23,10 @@ const TYPES = {
   ".png": "image/png",
 };
 
+function assetTag(body) {
+  return createHash("sha1").update(body).digest("hex").slice(0, 10);
+}
+
 function loadStatic() {
   const dir = join(ROOT, "public");
   const files = new Map();
@@ -39,7 +44,11 @@ function loadStatic() {
 }
 
 const STATIC = loadStatic();
-const TEMPLATE = readFileSync(join(ROOT, "ui", "index.html"), "utf8");
+const CSS_TAG = assetTag(STATIC.get("/app.css")?.body || Buffer.alloc(0));
+const JS_TAG = assetTag(STATIC.get("/app.js")?.body || Buffer.alloc(0));
+const TEMPLATE = readFileSync(join(ROOT, "ui", "index.html"), "utf8")
+  .replace('href="app.css"', `href="app.css?v=${CSS_TAG}"`)
+  .replace('src="app.js"', `src="app.js?v=${JS_TAG}"`);
 
 export function ingressBase(header) {
   const value = Array.isArray(header) ? header[0] : header;
@@ -199,7 +208,10 @@ export function createMaisonServer({ mode, allowFrom = null }) {
       }
       const file = STATIC.get(path);
       if (file) {
-        send(res, 200, file.body, file.type, { "cache-control": "public, max-age=300" });
+        const ext = extname(path);
+        // JS/CSS : pas de cache long — sinon une mise à jour HA peut laisser l'ancienne UI.
+        const cache = ext === ".js" || ext === ".css" ? "no-cache" : "public, max-age=300";
+        send(res, 200, file.body, file.type, { "cache-control": cache });
         return;
       }
       sendJson(res, 404, { error: "Introuvable." });

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3
+
+- Après une mise à jour, l’interface recharge bien le nouveau JS/CSS (plus de vieux cache navigateur).
+
 ## 1.2.2
 
 - Accueil : plus de graphique de température ; seul le cadran reste. Le graphique reste sur l’onglet Chauffage.
