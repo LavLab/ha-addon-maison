@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.18
+
+- Onglet robot : plus de trou dans le bloc principal (piles gauche/droite à hauteurs indépendantes).
+
 ## 1.3.17
 
 - Onglet robot : grille 2 colonnes corrigée (mise en page cassée par le précédent layout).

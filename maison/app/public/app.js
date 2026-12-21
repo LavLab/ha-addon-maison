@@ -2153,10 +2153,14 @@ function buildRobot(view) {
   const id = dev.primary.entity_id;
   const live = interactive();
 
-  // Grille 2 colonnes (cols-robot) : chaque cellule sa hauteur — pas de trou.
+  // Deux piles (div, pas section) : le principal ne partage plus la hauteur de Réglages.
   // [ Principal ] [ Réglages ]
   // [ Nettoyage ] [ Carte    ]
-  panel(null, null, [robotHero(dev.id)], "hero");
+  const left = h("div", "robot-stack");
+  const right = h("div", "robot-stack");
+  $("board").append(left, right);
+
+  panel(null, null, [robotHero(dev.id)], "hero", null, left);
 
   const used = new Set();
   const roles = dev.roles || { mode: null, mop: [] };
@@ -2166,8 +2170,7 @@ function buildRobot(view) {
     const row = settingRow(setting);
     return bound(row, setting.entity_id);
   });
-  if (rows.length && live) panel("Réglages", null, rows);
-  else panel(null, null, [h("div", "")], "robot-spacer");
+  if (rows.length && live) panel("Réglages", null, rows, null, null, right);
 
   const cleaning = [];
   if (roles.mode) cleaning.push(bound(modeControl(roles.mode, "Mode de nettoyage"), roles.mode));
@@ -2183,10 +2186,9 @@ function buildRobot(view) {
   const mopHint = mopAvailabilityNote(dev);
   if (mopHint) cleaning.push(note(mopHint));
   if (!dev.primary.can?.fan) cleaning.push(note("La puissance d'aspiration n'est pas réglable depuis Home Assistant."));
-  if (live && cleaning.length) panel("Nettoyage", null, cleaning);
-  else panel(null, null, [h("div", "")], "robot-spacer");
+  if (live && cleaning.length) panel("Nettoyage", null, cleaning, null, null, left);
 
-  panel("Carte et pièces", null, [robotMap(dev.id)]);
+  panel("Carte et pièces", null, [robotMap(dev.id)], null, null, right);
 
   const wear = infoRows(() => devices.get(dev.id)?.maintenance || []);
   parts.push(wear);
