@@ -9,7 +9,7 @@ Home Assistant reste le moteur. L'add-on lit les états par l'API de Home Assist
 - Les scripts et les boutons demandent un second appui pour confirmer.
 - La tuile change tout de suite, tourne pendant l'envoi, puis suit l'état réel renvoyé par Home Assistant. En cas de refus ou sans réponse, un message rouge l'explique et l'état réel revient.
 
-Onglets : **Accueil** (équipements regroupés par catégorie), **Chauffage**, **Robot** (carte, pièces, aspirateur ou serpillière, puissance, entretien), **Lumière**, **Cuisine** (four, programmation, minuteur, catalogue des programmes, repères de cuisson) et **Pièces**, rangées par zone de Home Assistant ou, à défaut, par groupes logiques. Les onglets Robot, Lumière et Cuisine n'apparaissent que si la maison a l'équipement correspondant. Les entités techniques (sauvegardes, téléphones, diagnostics) restent masquées.
+Onglets : **Accueil** (équipements regroupés par catégorie), **Carte** (plan 2D ou 3D isométrique, sélection d'une pièce), **Chauffage**, **Robot** (carte, pièces, aspirateur ou serpillière, puissance, entretien), **Lumière**, **Cuisine** (four, programmation, minuteur, catalogue des programmes, repères de cuisson) et **Pièces**, rangées par zone de Home Assistant ou, à défaut, par groupes logiques. Les onglets Robot, Lumière et Cuisine n'apparaissent que si la maison a l'équipement correspondant. Les entités techniques (sauvegardes, téléphones, diagnostics) restent masquées.
 
 Le minuteur de cuisine est propre à chaque écran : il sonne sur l'écran où il a été lancé, sans passer par Home Assistant.
 

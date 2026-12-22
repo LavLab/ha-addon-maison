@@ -1,4 +1,5 @@
 import { DISHES, DISH_KINDS, OVEN_START_PROGRAMS, PROGRAMS, TIMER_PRESETS } from "./cuisine-data.js";
+import { paintHouseMap, renderHouseMap } from "./carte.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const $ = (id) => document.getElementById(id);
@@ -178,6 +179,7 @@ const DOMAIN_ICON = {
 
 const VIEWS = [
   { id: "accueil", label: "Accueil", icon: "home" },
+  { id: "carte", label: "Carte", icon: "map" },
   { id: "chauffage", label: "Chauffage", icon: "flame" },
   { id: "robot", label: "Ménage", icon: "vacuum" },
   { id: "lumiere", label: "Lumière", icon: "bulb" },
@@ -289,6 +291,8 @@ let current = null;
 let toastTimer = 0;
 let viewId = "accueil";
 let roomFilter = "all";
+let mapRoom = null;
+let mapMode = "iso";
 let robotPick = null;
 let dishFilter = "all";
 const roomPicks = new Map();
@@ -1689,6 +1693,89 @@ function buildAccueil(view) {
   }
 }
 
+function selectMapRoom(id) {
+  if (mapRoom === id) return;
+  mapRoom = id;
+  refresh();
+}
+
+function buildCarte(view) {
+  const rooms = view.rooms || [];
+  if (!rooms.some((room) => room.id === mapRoom)) mapRoom = rooms[0]?.id || null;
+
+  const wrap = h("section", "section span-all carte-section");
+  const panelBox = h("div", "panel carte-panel");
+
+  const head = h("div", "carte-head");
+  const titles = h("div", "panel-titles");
+  titles.append(h("p", "panel-title", "Carte de la maison"), h("p", "panel-sub", "Touchez une pièce pour la sélectionner."));
+  const modes = h("div", "carte-modes");
+  modes.setAttribute("role", "group");
+  modes.setAttribute("aria-label", "Mode d'affichage");
+  for (const [id, label] of [
+    ["plan", "2D"],
+    ["iso", "3D iso"],
+  ]) {
+    const b = button("chip-btn", label);
+    b.setAttribute("aria-pressed", mapMode === id ? "true" : "false");
+    b.addEventListener("click", () => {
+      if (mapMode === id) return;
+      mapMode = id;
+      refresh();
+    });
+    modes.appendChild(b);
+  }
+  head.append(titles, modes);
+  panelBox.appendChild(head);
+
+  const chips = h("nav", "room-chips");
+  chips.setAttribute("aria-label", "Pièces");
+  for (const room of rooms) {
+    const b = button("chip-btn", room.name);
+    b.setAttribute("aria-pressed", room.id === mapRoom ? "true" : "false");
+    b.addEventListener("click", () => selectMapRoom(room.id));
+    chips.appendChild(b);
+  }
+  if (rooms.length) {
+    panelBox.appendChild(chips);
+    queueMicrotask(() => chips.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: "center", block: "nearest" }));
+  }
+
+  const stage = h("div", "carte-stage");
+  const svg = s("svg", { class: "carte-svg", role: "img", "aria-label": "Plan de la maison" });
+  renderHouseMap(svg, rooms, {
+    mode: mapMode,
+    selectedId: mapRoom,
+    devices,
+    onSelect: selectMapRoom,
+  });
+  stage.appendChild(svg);
+  panelBox.appendChild(stage);
+  wrap.appendChild(panelBox);
+  $("board").appendChild(wrap);
+
+  const selected = rooms.find((room) => room.id === mapRoom);
+  if (selected) {
+    const tiles = selected.devices.map((id) => devices.get(id)).filter(Boolean).map((d) => deviceTile(d));
+    if (tiles.length) section(selected.name, "all", tiles, "room");
+    else {
+      const empty = h("section", "section span-all");
+      empty.appendChild(h("p", "foot-note", `Aucun appareil dans ${selected.name}.`));
+      $("board").appendChild(empty);
+    }
+  } else {
+    const empty = h("section", "section span-all");
+    empty.appendChild(h("p", "foot-note", "Les pièces apparaîtront dès que Home Assistant les expose."));
+    $("board").appendChild(empty);
+  }
+
+  parts.push({
+    update() {
+      paintHouseMap(svg, rooms, { selectedId: mapRoom, devices });
+    },
+  });
+}
+
 function buildPieces(view) {
   const nav = h("nav", "room-chips");
   nav.setAttribute("aria-label", "Pièces");
@@ -2668,6 +2755,8 @@ function structureSig(view) {
   return JSON.stringify([
     viewId,
     roomFilter,
+    mapRoom,
+    mapMode,
     robotPick,
     dishFilter,
     view.categories,
@@ -2688,9 +2777,10 @@ function build(view) {
   animate = false;
   const board = $("board");
   board.replaceChildren();
-  board.className = viewId === "accueil" ? "cols-4" : viewId === "robot" ? "cols-robot" : "cols-3";
+  board.className = viewId === "accueil" ? "cols-4" : viewId === "robot" ? "cols-robot" : viewId === "carte" ? "cols-carte" : "cols-3";
   board.dataset.view = viewId;
   if (viewId === "accueil") buildAccueil(view);
+  else if (viewId === "carte") buildCarte(view);
   else if (viewId === "pieces") buildPieces(view);
   else if (viewId === "robot") buildRobot(view);
   else if (viewId === "lumiere") buildLumiere(view);
@@ -2796,7 +2886,7 @@ function go(id) {
 }
 
 function buildNav(view) {
-  const list = view ? availableViews(view) : VIEWS.filter((v) => ["accueil", "chauffage", "pieces"].includes(v.id) || v.id === viewId);
+  const list = view ? availableViews(view) : VIEWS.filter((v) => ["accueil", "carte", "chauffage", "pieces"].includes(v.id) || v.id === viewId);
   const sig = JSON.stringify(list);
   if (view && !list.some((v) => v.id === viewId)) {
     viewId = "accueil";

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
@@ -34,6 +34,7 @@ export const SAMPLE_VACUUM_AREAS = new Map([["vacuum.robotord", ["salon", "cuisi
 
 export function loadSampleEntities() {
   const file = join(root, "data", "ha-entities.json");
+  if (!existsSync(file)) return new Map();
   const list = JSON.parse(readFileSync(file, "utf8"));
   const states = new Map();
   for (const entity of list) {

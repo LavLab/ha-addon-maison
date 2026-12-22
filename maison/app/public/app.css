@@ -161,6 +161,11 @@ p { margin: 0; }
 }
 #board.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 #board.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#board.cols-carte { grid-template-columns: 1fr; }
+#board[data-view="carte"] .tiles { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+#board[data-view="carte"] .tile-value,
+#board[data-view="carte"] .tile-sub,
+#board[data-view="carte"] .tile-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Onglet robot : 2 piles côte à côte (hauteurs indépendantes, pas de trou). */
 #board.cols-robot {
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
@@ -932,7 +937,58 @@ button.row:hover { background: rgba(255, 255, 255, 0.07); }
 .timer-alert p { margin: 0; }
 .timer-alert .big-btn { min-height: 56px; flex-direction: row; background: #1c0606; color: #fff; }
 
-/* Six onglets : la barre passe sous l'en-tête dès que la largeur manque. */
+/* ---------- onglet carte ---------- */
+
+.carte-panel { gap: 16px; }
+.carte-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.carte-modes { display: flex; gap: 8px; flex-shrink: 0; }
+.carte-stage {
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(600px 280px at 50% 0%, rgba(255, 194, 61, 0.08), transparent 70%),
+    #101216;
+  border: 1px solid var(--line);
+  height: min(62vh, 580px);
+  min-height: 320px;
+}
+.carte-svg { display: block; width: 100%; height: 100%; }
+.carte-slab { fill: #1a1d24; stroke: rgba(255, 255, 255, 0.08); stroke-width: 0.04; }
+.carte-svg-plan .carte-slab { stroke-width: 0.06; }
+.carte-room { cursor: pointer; }
+.carte-room:focus { outline: none; }
+.carte-room:focus-visible .carte-floor { stroke: var(--blue); stroke-width: 0.08; }
+.carte-floor { stroke: rgba(255, 255, 255, 0.18); stroke-width: 0.045; transition: filter 0.2s var(--ease); }
+.carte-svg-plan .carte-floor { stroke-width: 0.07; }
+.carte-wall { stroke: rgba(0, 0, 0, 0.25); stroke-width: 0.03; }
+.carte-room:hover .carte-floor { filter: brightness(1.14); }
+.carte-room.is-lit .carte-floor { filter: brightness(1.22) saturate(1.15); }
+.carte-room.is-selected .carte-floor {
+  stroke: #fff;
+  stroke-width: 0.09;
+  filter: brightness(1.28);
+}
+.carte-svg-plan .carte-room.is-selected .carte-floor { stroke-width: 0.12; }
+.carte-label {
+  fill: #fff;
+  font-weight: 600;
+  pointer-events: none;
+  font-family: Outfit, "Segoe UI", system-ui, sans-serif;
+}
+.carte-hint {
+  fill: rgba(255, 255, 255, 0.72);
+  font-weight: 500;
+  pointer-events: none;
+  font-family: Outfit, "Segoe UI", system-ui, sans-serif;
+}
+.carte-empty { fill: var(--faint); font-family: Outfit, "Segoe UI", system-ui, sans-serif; }
+
+/* Sept onglets : la barre passe sous l'en-tête dès que la largeur manque. */
 @media (max-width: 1439px) {
   .top { grid-template-columns: 1fr auto; }
   .views { grid-column: 1 / -1; order: 3; justify-self: stretch; }
@@ -988,6 +1044,10 @@ button.row:hover { background: rgba(255, 255, 255, 0.07); }
   .sheet-box { border-radius: 28px 28px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); max-height: 94dvh; }
   .infos { grid-template-columns: 1fr; }
   #board[data-view="pieces"] .tiles { grid-template-columns: 1fr; }
+  #board[data-view="carte"] .tiles { grid-template-columns: 1fr; }
+  .carte-head { flex-direction: column; }
+  .carte-stage { height: 340px; min-height: 300px; }
+  .carte-hint { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -408,11 +408,42 @@ async function checkOvenControl() {
   console.log("[check] four Haier OK (hon.turn_on_oven / turn_off)");
 }
 
+async function checkCarteLayout() {
+  const { layoutRooms } = await import("../public/carte.js");
+  const rooms = layoutRooms([
+    { id: "salon", name: "Salon", devices: [] },
+    { id: "cuisine", name: "Cuisine", devices: [] },
+    { id: "chambre", name: "Chambre", devices: [] },
+    { id: "escalier", name: "Escalier", devices: [] },
+    { id: "atelier", name: "Atelier", devices: [] },
+  ]);
+  if (rooms.length !== 5) throw new Error(`carte: 5 pièces attendues, reçu ${rooms.length}`);
+  const ids = new Set(rooms.map((r) => r.id));
+  if (ids.size !== 5) throw new Error("carte: pièces dupliquées");
+  for (const room of rooms) {
+    if (![room.x, room.y, room.w, room.d].every((n) => Number.isFinite(n) && n > 0 || n === 0)) {
+      throw new Error(`carte: géométrie invalide pour ${room.id}`);
+    }
+    if (room.w <= 0 || room.d <= 0) throw new Error(`carte: taille nulle pour ${room.id}`);
+  }
+  for (let i = 0; i < rooms.length; i += 1) {
+    for (let j = i + 1; j < rooms.length; j += 1) {
+      const a = rooms[i];
+      const b = rooms[j];
+      const gap = 0.001;
+      const hit = a.x < b.x + b.w - gap && a.x + a.w > b.x + gap && a.y < b.y + b.d - gap && a.y + a.d > b.y + gap;
+      if (hit) throw new Error(`carte: chevauchement ${a.id} / ${b.id}`);
+    }
+  }
+  console.log("[check] carte OK (plan des pièces sans chevauchement)");
+}
+
 try {
   await checkSyntax();
   await checkVacuumAccessories();
   await checkQ10MopBridge();
   await checkOvenControl();
+  await checkCarteLayout();
   await smokeServer();
   console.log("[check] OK");
 } catch (err) {

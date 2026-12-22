@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0
+
+- Onglet Carte : plan de la maison en 2D ou en 3D isométrique ; toucher une pièce pour la sélectionner et voir ses appareils.
+
 ## 1.3.21
 
 - Cuisine : démarrer / arrêter le four Haier (programme, température, durée, préchauffage) via hOn.

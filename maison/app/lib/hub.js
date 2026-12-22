@@ -199,6 +199,9 @@ function createHub() {
       areaNames: demo ? SAMPLE_AREAS : null,
       q10Prefs,
     });
+    if (demo && discovery.rooms.length === 0) {
+      discovery.rooms = [...SAMPLE_AREAS.entries()].map(([id, name]) => ({ id, name, devices: [] }));
+    }
     const view = demo
       ? buildView(states, sampleCfg, { demo: true, series: seriesDemo, seriesIllustrative: true, status: "demo", ready: true, discovery })
       : buildView(states, liveConfig, { demo: false, series, seriesIllustrative: false, status, error, ready: true, discovery });
